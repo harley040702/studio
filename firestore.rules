@@ -1,56 +1,23 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if a user is an admin
-    function isAdmin() {
-      return request.auth.token.email in ["harleyadlaon@gmail.com", "adlaonharley@gmail.com"];
-    }
-
-    // Helper function to check if a user is a driver
-    function isDriver() {
-       return request.auth.token.email in ["michael@gmail.com", "bojie@gmail.com"];
-    }
-
-    // Rules for the 'requests' collection
+    
+    // Allow users to create requests and view their own requests.
+    // Allow admins to read/write all requests.
     match /requests/{requestId} {
-      // Who can read requests?
-      // - Admins can read any request.
-      // - Authenticated users can read their own requests.
-      allow read: if request.auth != null && (isAdmin() || request.auth.token.email == resource.data.submittedBy);
-
-      // Who can create requests?
-      // - Any authenticated user can create a request for themselves.
-      allow create: if request.auth != null && request.resource.data.submittedBy == request.auth.token.email;
-
-      // Who can update requests?
-      // - Only admins can update a request (to approve/reject it).
-      allow update: if request.auth != null && isAdmin();
-      
-      // No one should delete requests directly.
-      allow delete: if false;
+      allow read: if request.auth != null && (resource.data.submittedBy == request.auth.token.email || request.auth.token.email in ["harleyadlaon@gmail.com","adlaonharley@gmail.com"]);
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.token.email in ["harleyadlaon@gmail.com","adlaonharley@gmail.com"];
     }
 
-    // Rules for the 'bookings' collection
+    // Allow admins, and the assigned driver to view bookings.
+    // Allow the assigned driver to update the booking (for checklists).
     match /bookings/{bookingId} {
-       // Who can read bookings?
-       // - Admins, drivers, and any authenticated user can read bookings.
-       //   (The app filters which bookings are shown to whom).
-       allow read: if request.auth != null;
-       
-       // Who can create bookings?
-       // - Only admins can create bookings (by approving a request).
-       //   The app logic handles this, so we check if the user is an admin.
-       allow create: if request.auth != null && isAdmin();
-
-       // Who can update bookings?
-       // - Admins can make any changes.
-       // - Drivers can update bookings assigned to them.
-       allow update: if request.auth != null && (isAdmin() || (isDriver() && resource.data.driverEmail == request.auth.token.email));
-
-       // No one should delete bookings.
-       allow delete: if false;
+      allow read: if request.auth != null && (resource.data.driverEmail == request.auth.token.email || request.auth.token.email in ["harleyadlaon@gmail.com","adlaonharley@gmail.com"]);
+      allow update: if request.auth != null && resource.data.driverEmail == request.auth.token.email;
+      allow create, delete: if request.auth != null && request.auth.token.email in ["harleyadlaon@gmail.com","adlaonharley@gmail.com"];
     }
   }
 }
