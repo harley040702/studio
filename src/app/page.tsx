@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -16,7 +17,8 @@ import { auth } from '@/lib/firebase';
 
 export default function Home() {
   const { currentUser, isAdmin, isDriver, loading } = useAuth();
-  const [activeTab, setActiveTab] = useState('calendar');
+  const [adminActiveTab, setAdminActiveTab] = useState('calendar');
+  const [userActiveTab, setUserActiveTab] = useState('booking');
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
 
@@ -66,47 +68,85 @@ export default function Home() {
         >
           {isDriver ? (
             <DriverPortal />
-          ) : (
+          ) : isAdmin ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               {/* Left Column */}
               <div className="lg:col-span-1 flex flex-col gap-8">
                 <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>
-                {!isAdmin && <BookingHistory />}
               </div>
 
               {/* Right Column */}
               <div className="lg:col-span-2 flex flex-col gap-8">
-                  {isAdmin && (
-                      <div
-                        id="adminTabs"
-                        className="w-full mb-2 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
-                      >
-                        <Button
-                          id="tabCalendar"
-                          onClick={() => setActiveTab('calendar')}
-                          variant={activeTab === 'calendar' ? 'default' : 'ghost'}
-                          className={`w-full ${activeTab === 'calendar' ? 'active-tab' : 'text-white'}`}
-                        >
-                          Calendar View
-                        </Button>
-                        <Button
-                          id="tabManage"
-                          onClick={() => setActiveTab('manage')}
-                          variant={activeTab === 'manage' ? 'default' : 'ghost'}
-                          className={`w-full ${activeTab === 'manage' ? 'active-tab' : 'text-white'}`}
-                        >
-                          Manage Requests
-                        </Button>
-                      </div>
-                    )}
-                  <BookingCalendar 
+                  <div
+                    id="adminTabs"
+                    className="w-full mb-2 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
+                  >
+                    <Button
+                      id="tabCalendar"
+                      onClick={() => setAdminActiveTab('calendar')}
+                      variant={adminActiveTab === 'calendar' ? 'default' : 'ghost'}
+                      className={`w-full ${adminActiveTab === 'calendar' ? 'active-tab' : 'text-white'}`}
+                    >
+                      Calendar View
+                    </Button>
+                    <Button
+                      id="tabManage"
+                      onClick={() => setAdminActiveTab('manage')}
+                      variant={adminActiveTab === 'manage' ? 'default' : 'ghost'}
+                      className={`w-full ${adminActiveTab === 'manage' ? 'active-tab' : 'text-white'}`}
+                    >
+                      Manage Requests
+                    </Button>
+                  </div>
+                  {adminActiveTab === 'calendar' && <BookingCalendar 
                     onDayClick={handleOpenModal} 
                     selectedDate={selectedDate}
                     onDateChange={handleDateSelect} 
-                  />
-                  {isAdmin && activeTab === 'manage' && <ManageRequests />}
+                  />}
+                  {adminActiveTab === 'manage' && <ManageRequests />}
               </div>
             </div>
+          ) : (
+            <>
+               <div
+                  id="userTabs"
+                  className="w-full mb-6 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
+                >
+                  <Button
+                    id="tabBooking"
+                    onClick={() => setUserActiveTab('booking')}
+                    variant={userActiveTab === 'booking' ? 'default' : 'ghost'}
+                    className={`w-full ${userActiveTab === 'booking' ? 'active-tab' : 'text-white'}`}
+                  >
+                    Request Booking
+                  </Button>
+                  <Button
+                    id="tabUserCalendar"
+                    onClick={() => setUserActiveTab('calendar')}
+                    variant={userActiveTab === 'calendar' ? 'default' : 'ghost'}
+                    className={`w-full ${userActiveTab === 'calendar' ? 'active-tab' : 'text-white'}`}
+                  >
+                    Vehicle Booking Calendar
+                  </Button>
+                </div>
+                {userActiveTab === 'booking' && (
+                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                      <div className="lg:col-span-1 flex flex-col gap-8">
+                        <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>
+                      </div>
+                       <div className="lg:col-span-2 flex flex-col gap-8">
+                        <BookingHistory />
+                      </div>
+                   </div>
+                )}
+                {userActiveTab === 'calendar' && (
+                  <BookingCalendar 
+                    onDayClick={handleOpenModal} 
+                    selectedDate={selected_date}
+                    onDateChange={handleDateSelect} 
+                  />
+                )}
+            </>
           )}
           {modalData && !isDriver && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
         </main>
