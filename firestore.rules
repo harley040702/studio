@@ -1,44 +1,23 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper function to check if a user is an admin
-    function isAdmin(email) {
-      // This list MUST match the adminEmails array in src/contexts/auth-context.tsx
-      let adminEmails = ["harleyadlaon@gmail.com", "adlaonharley@gmail.com"];
-      return email in adminEmails;
+    function isAdmin() {
+      return request.auth.token.email in ["harleyadlaon@gmail.com","adlaonharley@gmail.com"];
     }
 
-    // Requests Collection Rules
     match /requests/{requestId} {
-      // Any authenticated user can create a request for themselves.
-      allow create: if request.auth != null && request.resource.data.submittedBy == request.auth.token.email;
-      
-      // Any authenticated user can read requests (needed for calendar).
       allow read: if request.auth != null;
-
-      // Only admins can update requests (e.g., to approve or reject).
-      allow update: if request.auth != null && isAdmin(request.auth.token.email);
-      
-      // No one can delete requests.
-      allow delete: if false;
+      allow create: if request.auth != null;
+      allow update: if isAdmin();
     }
 
-    // Bookings Collection Rules
     match /bookings/{bookingId} {
-      // Only admins can create new bookings (during the approval process).
-      allow create: if request.auth != null && isAdmin(request.auth.token.email);
-      
-      // Any authenticated user can read bookings (needed for calendar).
       allow read: if request.auth != null;
-
-      // An assigned driver can update a booking (e.g., checklist, mark as complete).
-      // An admin can also update a booking.
-      allow update: if request.auth != null && (isAdmin(request.auth.token.email) || request.auth.token.email == resource.data.driverEmail);
-      
-      // No one can delete bookings.
-      allow delete: if false;
+      allow create: if isAdmin();
+      allow update: if isAdmin() || request.auth.token.email == resource.data.driverEmail;
     }
   }
 }

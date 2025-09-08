@@ -66,6 +66,9 @@ export default function ManageRequests() {
         requestId: id,
         checklist: { cargoLoaded: false, documentsCompleted: false, vehicleChecked: false },
     };
+    
+    // Explicitly remove the id from the new booking data.
+    delete (newBookingData as any).id;
 
 
     batch.set(newBookingRef, newBookingData);
@@ -120,11 +123,11 @@ export default function ManageRequests() {
           {error && <li className="text-center text-red-400 flex items-center justify-center gap-2"><AlertCircle size={18}/>Could not load requests.</li>}
           {!loading && requests.length === 0 && <li className="text-center text-gray-400">No pending requests.</li>}
           {!loading && requests.map(req => (
-              <li key={req.id} className="pending-item status-pending p-3 rounded-lg bg-gray-800 flex justify-between items-start">
+              <li key={req.id} className={`pending-item status-pending p-3 rounded-lg bg-gray-800 flex justify-between items-start`}>
                   <div>
                       <p className="font-bold">{req.vehicle} - {req.purpose}</p>
                       <p className="text-sm">{req.name} to {req.destination}</p>
-                      <p className="text-xs text-gray-400">{new Date(req.date).toDateString()}</p>
+                      <p className="text-xs text-gray-400">{new Date(req.date.replace(/-/g, '/')).toDateString()}</p>
                       <p className="text-xs text-gray-500">Submitted by: {req.submittedBy}</p>
                   </div>
                   <div className="flex gap-2">
@@ -145,7 +148,7 @@ export default function ManageRequests() {
              <div>
                 <p><strong>Requestor:</strong> {selectedRequest?.name}</p>
                 <p><strong>Vehicle:</strong> {selectedRequest?.vehicle}</p>
-                <p><strong>Date:</strong> {selectedRequest?.date ? new Date(selectedRequest.date).toDateString() : ''}</p>
+                <p><strong>Date:</strong> {selectedRequest?.date ? new Date(selectedRequest.date.replace(/-/g, '/')).toDateString() : ''}</p>
              </div>
              <div className="space-y-2">
                 <Label htmlFor="driver-select">Assign Driver</Label>
