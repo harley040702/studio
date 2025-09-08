@@ -4,22 +4,29 @@
 import { useState } from 'react';
 import BookingCalendar from './booking-calendar';
 import BookingModal from './booking-modal';
-
-const trips: any[] = [];
+import { useAuth } from '@/contexts/auth-context';
+import { useBookings } from '@/hooks/use-bookings';
+import { AlertCircle, CheckCircle } from 'lucide-react';
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { Button } from './ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { useRequests } from '@/hooks/use-requests';
 
 export default function DriverPortal() {
+  const { currentUser } = useAuth();
+  const { toast } = useToast();
+  const { bookings: allBookings, loading: bookingsLoading, error: bookingsError } = useBookings();
+  const { requests, loading: requestsLoading, error: requestsError } = useRequests();
+
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
 
+  const assignedTrips = currentUser ? allBookings.filter(b => b.driverEmail === currentUser.email) : [];
+
   const handleOpenModal = (date: string, bookings: any[]) => {
-    // For drivers, we'll filter trips for the selected date.
-    const tripsForDay = trips.filter(trip => new Date(trip.date).toDateString() === date);
-    const bookingsForDay = tripsForDay.map(trip => ({
-        time: "All Day",
-        name: trip.name,
-        purpose: "Assigned Trip"
-    }));
-    setModalData({date, bookings: bookingsForDay.length > 0 ? bookingsForDay : bookings});
+    const tripsForDay = assignedTrips.filter(trip => new Date(trip.date).toDateString() === date);
+    setModalData({ date, bookings: tripsForDay });
   }
 
   const handleCloseModal = () => {
@@ -30,19 +37,73 @@ export default function DriverPortal() {
     setSelectedDate(date);
   };
 
+  const handleChecklistChange = async (tripId: string, checklist: any, key: string, value: boolean) => {
+    const updatedChecklist = { ...checklist, [key]: value };
+    try {
+      await updateDoc(doc(db, 'bookings', tripId), { checklist: updatedChecklist });
+      toast({ title: 'Success', description: 'Checklist updated.' });
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not update checklist.' });
+    }
+  };
+
+  const handleMarkAsDone = async (tripId: string) => {
+    try {
+      await updateDoc(doc(db, 'bookings', tripId), {
+        status: 'completed',
+        completedAt: serverTimestamp(),
+      });
+      toast({ title: 'Trip Completed!', description: 'You have marked the trip as complete.' });
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not complete the trip.' });
+    }
+  };
+
+  const loading = bookingsLoading || requestsLoading;
+  const error = bookingsError || requestsError;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-1 flex flex-col gap-8">
             <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
                 <h2 className="text-xl font-bold text-green-400 mb-4 text-center">My Assigned Trips</h2>
-                <ul id="driverTripList" className="space-y-3">
-                    {trips.length > 0 ? (
-                        trips.map(trip => (
-                            <li key={trip.id} className="p-3 rounded-lg bg-gray-800">{trip.name}</li>
-                        ))
-                    ) : (
-                        <li className="text-center text-gray-400">No assigned trips.</li>
-                    )}
+                <ul id="driverTripList" className="space-y-3 max-h-[70vh] overflow-y-auto">
+                    {loading && <li className="text-center text-gray-400">Loading trips...</li>}
+                    {error && <li className="text-center text-red-400 flex items-center justify-center gap-2"><AlertCircle size={18}/>Could not load trips.</li>}
+                    {!loading && assignedTrips.length === 0 && <li className="text-center text-gray-400">No assigned trips.</li>}
+                    {!loading && assignedTrips.map(trip => (
+                        <li key={trip.id} className="p-3 rounded-lg bg-gray-800">
+                           <div className="flex justify-between items-center">
+                             <p className="font-bold">{trip.vehicle} - {trip.purpose}</p>
+                             {trip.status === 'completed' && <CheckCircle className="text-green-500" />}
+                           </div>
+                           <p className="text-sm">{trip.name} to {trip.destination}</p>
+                           <p className="text-xs text-gray-400">{new Date(trip.date).toDateString()} at {trip.time}</p>
+                           
+                           <div className="my-2 space-y-1">
+                                {Object.entries(trip.checklist || {}).map(([key, value]) => (
+                                    <label key={key} className="flex items-center gap-2 text-xs">
+                                        <input 
+                                            type="checkbox" 
+                                            checked={!!value}
+                                            onChange={(e) => handleChecklistChange(trip.id, trip.checklist, key, e.target.checked)}
+                                            className="accent-green-500"
+                                        />
+                                        {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                                    </label>
+                                ))}
+                           </div>
+
+                           <Button 
+                             onClick={() => handleMarkAsDone(trip.id)}
+                             disabled={trip.status === 'completed'}
+                             size="sm"
+                             className="w-full mt-2"
+                            >
+                              {trip.status === 'completed' ? 'Completed' : 'Mark as Done'}
+                           </Button>
+                        </li>
+                    ))}
                 </ul>
             </div>
         </div>
@@ -52,6 +113,8 @@ export default function DriverPortal() {
               onDayClick={handleOpenModal} 
               selectedDate={selectedDate}
               onDateChange={handleDateChange} 
+              bookings={allBookings}
+              requests={requests}
             />
         </div>
 

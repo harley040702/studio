@@ -14,9 +14,14 @@ import BookingModal from '@/components/booking-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { useBookings } from '@/hooks/use-bookings';
+import { useRequests } from '@/hooks/use-requests';
 
 export default function Home() {
   const { currentUser, isAdmin, isDriver, loading } = useAuth();
+  const { bookings, loading: bookingsLoading, error: bookingsError } = useBookings();
+  const { requests, loading: requestsLoading, error: requestsError } = useRequests();
+
   const [adminActiveTab, setAdminActiveTab] = useState('calendar');
   const [userActiveTab, setUserActiveTab] = useState('booking');
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
@@ -98,11 +103,13 @@ export default function Home() {
                       Manage Requests
                     </Button>
                   </div>
-                  {adminActiveTab === 'calendar' && <BookingCalendar 
+                  <BookingCalendar 
                     onDayClick={handleOpenModal} 
                     selectedDate={selectedDate}
                     onDateChange={handleDateSelect} 
-                  />}
+                    bookings={bookings}
+                    requests={requests}
+                  />
                   {adminActiveTab === 'manage' && <ManageRequests />}
               </div>
             </div>
@@ -144,6 +151,8 @@ export default function Home() {
                     onDayClick={handleOpenModal} 
                     selectedDate={selectedDate}
                     onDateChange={handleDateSelect} 
+                    bookings={bookings}
+                    requests={requests}
                   />
                 )}
             </>

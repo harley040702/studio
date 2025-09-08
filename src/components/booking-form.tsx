@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/auth-context';
+import { db } from '@/lib/firebase';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+
 
 interface BookingFormProps {
   selectedDate: Date | undefined;
@@ -24,6 +29,7 @@ interface BookingFormProps {
 
 export default function BookingForm({ selectedDate, onDateChange }: BookingFormProps) {
     const { toast } = useToast();
+    const { currentUser } = useAuth();
     const [showOtherPurpose, setShowOtherPurpose] = useState(false);
     const [descriptionRows, setDescriptionRows] = useState([
         { description: '', qty: 1, remarks: '' },
@@ -36,16 +42,60 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
         ]);
     };
 
+    const handleDescriptionChange = (index: number, field: string, value: string | number) => {
+        const newRows = [...descriptionRows];
+        (newRows[index] as any)[field] = value;
+        setDescriptionRows(newRows);
+    };
+
     const handlePurposeChange = (value: string) => {
         setShowOtherPurpose(value === 'Others');
     };
     
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        toast({
-            title: 'Booking Submitted!',
-            description: 'Your logistics appointment has been successfully requested.',
-        });
+        if(!currentUser) {
+            toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to book.' });
+            return;
+        }
+
+        const formData = new FormData(e.currentTarget);
+        let purpose = formData.get('purpose') as string;
+        if (purpose === 'Others') {
+            purpose = formData.get('otherPurpose') as string;
+        }
+
+        const bookingRequest = {
+            name: formData.get('name') as string,
+            project: formData.get('project') as string,
+            destination: formData.get('destination') as string,
+            date: format(selectedDate!, 'yyyy-MM-dd'),
+            time: formData.get('time') as string,
+            purpose,
+            vehicle: formData.get('vehicle') as string,
+            plate: formData.get('vehicle') as string,
+            descriptions: descriptionRows.filter(r => r.description),
+            status: 'pending',
+            submittedBy: currentUser.email,
+            submittedAt: serverTimestamp(),
+        };
+
+        try {
+            await addDoc(collection(db, 'requests'), bookingRequest);
+            toast({
+                title: 'Booking Submitted!',
+                description: 'Your logistics appointment has been successfully requested.',
+            });
+            e.currentTarget.reset();
+            setDescriptionRows([{ description: '', qty: 1, remarks: '' }]);
+        } catch (error) {
+            console.error('Error submitting booking:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Submission Error',
+                description: 'Could not submit your booking request.',
+            });
+        }
     }
 
   return (
@@ -56,15 +106,15 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
       <form id="bookingForm" className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <Label htmlFor="nameInput">Name</Label>
-          <Input id="nameInput" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
+          <Input id="nameInput" name="name" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
           <Label htmlFor="projectInput">Project</Label>
-          <Input id="projectInput" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
+          <Input id="projectInput" name="project" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
           <Label htmlFor="destinationInput">Destination</Label>
-          <Input id="destinationInput" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
+          <Input id="destinationInput" name="destination" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
           <Label htmlFor="dateInput">Date</Label>
@@ -102,11 +152,11 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
         </div>
         <div>
           <Label htmlFor="timeInput">Time</Label>
-          <Input id="timeInput" type="time" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
+          <Input id="timeInput" name="time" type="time" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
           <Label>Purpose</Label>
-           <Select onValueChange={handlePurposeChange}>
+           <Select name="purpose" onValueChange={handlePurposeChange}>
              <SelectTrigger className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white">
                 <SelectValue placeholder="Select purpose" />
             </SelectTrigger>
@@ -121,6 +171,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
             <Input
               type="text"
               id="otherPurpose"
+              name="otherPurpose"
               placeholder="Please specify"
               className="mt-2 w-full px-3 py-2 rounded-lg bg-gray-800 text-white"
             />
@@ -140,13 +191,13 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
               {descriptionRows.map((row, index) => (
                 <tr key={index}>
                   <td className="p-1">
-                    <Input type="text" placeholder="Description" className="bg-gray-800"/>
+                    <Input type="text" placeholder="Description" className="bg-gray-800" value={row.description} onChange={(e) => handleDescriptionChange(index, 'description', e.target.value)} />
                   </td>
                   <td className="p-1">
-                    <Input type="number" placeholder="Qty" className="w-20 bg-gray-800" />
+                    <Input type="number" placeholder="Qty" className="w-20 bg-gray-800" value={row.qty} onChange={(e) => handleDescriptionChange(index, 'qty', parseInt(e.target.value))}/>
                   </td>
                   <td className="p-1">
-                    <Input type="text" placeholder="Remarks" className="bg-gray-800"/>
+                    <Input type="text" placeholder="Remarks" className="bg-gray-800" value={row.remarks} onChange={(e) => handleDescriptionChange(index, 'remarks', e.target.value)}/>
                   </td>
                 </tr>
               ))}
@@ -164,7 +215,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
         </div>
         <div>
           <Label>Vehicle</Label>
-           <Select>
+           <Select name="vehicle">
             <SelectTrigger className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white">
                 <SelectValue placeholder="Select vehicle"/>
             </SelectTrigger>

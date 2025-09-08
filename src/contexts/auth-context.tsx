@@ -1,11 +1,12 @@
+
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
-const adminEmails = ["harleyadlaon@gmail.com","adlaonharley@gmail.com"];
-const driverEmails = ["michael@gmail.com","bojie@gmail.com"];
+export const adminEmails = ["harleyadlaon@gmail.com","adlaonharley@gmail.com"];
+export const driverEmails = ["michael@gmail.com","bojie@gmail.com"];
 
 interface AuthContextType {
   currentUser: User | null;
