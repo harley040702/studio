@@ -96,6 +96,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
                   <SelectItem value="MITSUBISHI CLOSED VAN">
                     MITSUBISHI CLOSED VAN
                   </SelectItem>
+                  <SelectItem value="Mobilio">Mobilio</SelectItem>
               </SelectContent>
             </Select>
           </div>
