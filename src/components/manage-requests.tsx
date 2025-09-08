@@ -51,15 +51,19 @@ export default function ManageRequests() {
     // 1. Create a new booking document
     const newBookingRef = doc(collection(db, "bookings"));
     const { id, ...requestData } = selectedRequest;
+    
+    const newBookingData = {
+        ...requestData,
+        date: new Date(requestData.date), // Ensure date is a Timestamp
+        status: 'approved' as const,
+        driverEmail: selectedDriver,
+        approvedAt: serverTimestamp(),
+        requestId: id,
+        checklist: { cargoLoaded: false, documentsCompleted: false, vehicleChecked: false },
+    };
 
-    batch.set(newBookingRef, {
-      ...requestData,
-      status: 'approved',
-      driverEmail: selectedDriver,
-      approvedAt: serverTimestamp(),
-      requestId: id,
-      checklist: { cargoLoaded: false, documentsCompleted: false, vehicleChecked: false },
-    });
+
+    batch.set(newBookingRef, newBookingData);
 
     // 2. Update the original request
     const requestRef = doc(db, "requests", selectedRequest.id);
@@ -72,8 +76,8 @@ export default function ManageRequests() {
       await batch.commit();
       toast({ title: "Request Approved", description: `${selectedRequest.name}'s booking has been approved.` });
     } catch(e) {
-      console.error(e);
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not approve the request.' });
+      console.error("Approval Error: ", e);
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not approve the request. See console for details.' });
     } finally {
       setIsDialogOpen(false);
       setSelectedRequest(null);
