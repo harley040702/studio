@@ -31,6 +31,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { notifyUserOfStatusChange, notifyDriverOfAssignment } from '@/ai/flows/booking-notifications-flow';
 
 export default function ManageRequests() {
   const { requests, loading, error } = useRequests({ status: 'pending' });
@@ -56,8 +57,6 @@ export default function ManageRequests() {
     }
     
     const batch = writeBatch(db);
-
-    // 1. Create a new booking document
     const newBookingRef = doc(collection(db, "bookings"));
     const { id, ...requestData } = selectedRequest;
     
@@ -73,7 +72,6 @@ export default function ManageRequests() {
 
     batch.set(newBookingRef, newBookingData);
 
-    // 2. Update the original request
     const requestRef = doc(db, "requests", selectedRequest.id);
     batch.update(requestRef, { 
         status: 'approved',
@@ -83,6 +81,31 @@ export default function ManageRequests() {
     try {
       await batch.commit();
       toast({ title: "Request Approved", description: `${selectedRequest.name}'s booking has been approved.` });
+
+      // Send notifications
+      try {
+        // Notify user of approval
+        await notifyUserOfStatusChange({
+            userEmail: selectedRequest.submittedBy,
+            requestId: selectedRequest.id,
+            status: 'approved',
+            vehicle: selectedRequest.vehicle,
+            date: newBookingData.date,
+        });
+
+        // Notify driver of assignment
+        await notifyDriverOfAssignment({
+            driverEmail: selectedDriver,
+            bookingId: newBookingRef.id,
+            vehicle: newBookingData.vehicle,
+            date: newBookingData.date,
+            time: newBookingData.time,
+            destination: newBookingData.destination,
+        });
+      } catch (notificationError) {
+          console.error("Failed to send notification:", notificationError);
+      }
+
     } catch(e) {
       console.error("Approval Error: ", e);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not approve the request. See console for details.' });
@@ -95,6 +118,9 @@ export default function ManageRequests() {
   };
 
   const handleReject = async (requestId: string) => {
+    const requestToReject = requests.find(r => r.id === requestId);
+    if (!requestToReject) return;
+
     const reason = prompt("Reason for rejection (optional):");
     const batch = writeBatch(db);
     const requestRef = doc(db, "requests", requestId);
@@ -106,6 +132,21 @@ export default function ManageRequests() {
     try {
       await batch.commit();
       toast({ title: "Request Rejected" });
+      
+      // Send notification
+      try {
+          await notifyUserOfStatusChange({
+              userEmail: requestToReject.submittedBy,
+              requestId: requestToReject.id,
+              status: 'rejected',
+              vehicle: requestToReject.vehicle,
+              date: requestToReject.date,
+              rejectionReason: reason || "No reason provided.",
+          });
+      } catch (notificationError) {
+          console.error("Failed to send rejection notification:", notificationError);
+      }
+
     } catch(e) {
       console.error(e);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not reject the request.' });

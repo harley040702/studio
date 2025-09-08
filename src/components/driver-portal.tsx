@@ -7,11 +7,12 @@ import BookingModal from './booking-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useBookings } from '@/hooks/use-bookings';
 import { AlertCircle, CheckCircle } from 'lucide-react';
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useRequests } from '@/hooks/use-requests';
+import { notifyOfCompletion } from '@/ai/flows/booking-notifications-flow';
 
 export default function DriverPortal() {
   const { currentUser } = useAuth();
@@ -51,12 +52,30 @@ export default function DriverPortal() {
   };
 
   const handleMarkAsDone = async (tripId: string) => {
+    const trip = allBookings.find(t => t.id === tripId);
+    if(!trip) return;
+
     try {
+      const completionTime = serverTimestamp();
       await updateDoc(doc(db, 'bookings', tripId), {
         status: 'completed',
-        completedAt: serverTimestamp(),
+        completedAt: completionTime,
       });
       toast({ title: 'Trip Completed!', description: 'You have marked the trip as complete.' });
+
+      // Send notifications
+      try {
+        await notifyOfCompletion({
+            bookingId: trip.id,
+            userEmail: trip.submittedBy,
+            vehicle: trip.vehicle,
+            destination: trip.destination,
+            completedAt: new Date().toLocaleString(), // Use current time for notification
+        });
+      } catch (notificationError) {
+          console.error('Failed to send completion notification:', notificationError);
+      }
+
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error', description: 'Could not complete the trip.' });
     }
@@ -106,7 +125,7 @@ export default function DriverPortal() {
                            <p className="text-xs text-gray-400">{new Date(trip.date).toDateString()} at {trip.time}</p>
                            
                            {trip.descriptions && trip.descriptions.length > 0 && (
-                             <div className="border-t border-gray-700 pt-2">
+                             <div className="border-t border-gray-700 pt-2 mt-2">
                                 <h4 className="text-sm font-semibold text-green-400 mb-1">Items:</h4>
                                 <ul className="text-xs list-disc list-inside space-y-1 text-gray-300">
                                   {trip.descriptions.map((item, index) => (
