@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { auth } from '@/lib/firebase';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { useState } from 'react';
-import Image from 'next/image';
 
 export default function LoginForm() {
   const [email, setEmail] = useState('');
@@ -45,9 +44,6 @@ export default function LoginForm() {
 
   return (
     <div className="bg-gray-900 bg-opacity-80 p-8 rounded-2xl card-style w-full max-w-sm animate-[fadeDown_0.6s_ease]">
-      <div className="flex justify-center mb-6">
-        <Image src="/logo.png" alt="Modular Majestics Logistic Logo" width={150} height={150} />
-      </div>
       <h2 className="text-2xl font-bold text-green-400 mb-6 text-center">
         Login
       </h2>
