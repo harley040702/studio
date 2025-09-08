@@ -70,20 +70,27 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
             purpose = formData.get('otherPurpose') as string;
         }
 
+        const vehicle = formData.get('vehicle') as string;
+
         const bookingRequest = {
             name: formData.get('name') as string,
             project: formData.get('project') as string,
             destination: formData.get('destination') as string,
-            date: format(selectedDate!, 'yyyy-MM-dd'),
+            date: format(selectedDate, 'yyyy-MM-dd'),
             time: formData.get('time') as string,
             purpose,
-            vehicle: formData.get('vehicle') as string,
-            plate: formData.get('vehicle') as string,
+            vehicle: vehicle,
+            plate: vehicle, // Assuming vehicle name is also the plate for now
             descriptions: descriptionRows.filter(r => r.description),
             status: 'pending',
             submittedBy: currentUser.email,
             submittedAt: serverTimestamp(),
         };
+
+        if (!bookingRequest.name || !bookingRequest.project || !bookingRequest.destination || !bookingRequest.time || !bookingRequest.purpose || !bookingRequest.vehicle) {
+            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill out all required fields.' });
+            return;
+        }
 
         try {
             await addDoc(collection(db, 'requests'), bookingRequest);
@@ -93,12 +100,15 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
             });
             e.currentTarget.reset();
             setDescriptionRows([{ description: '', qty: 1, remarks: '' }]);
+            setShowOtherPurpose(false);
+            onDateChange(new Date());
         } catch (error) {
             console.error('Error submitting booking:', error);
+            const errorMessage = (error instanceof Error) ? error.message : 'An unknown error occurred.';
             toast({
                 variant: 'destructive',
                 title: 'Submission Error',
-                description: 'Could not submit your booking request.',
+                description: `Could not submit your booking request. Details: ${errorMessage}`,
             });
         }
     }
@@ -161,7 +171,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
         </div>
         <div>
           <Label>Purpose</Label>
-           <Select name="purpose" onValueChange={handlePurposeChange}>
+           <Select name="purpose" onValueChange={handlePurposeChange} required>
              <SelectTrigger className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white">
                 <SelectValue placeholder="Select purpose" />
             </SelectTrigger>
@@ -179,6 +189,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
               name="otherPurpose"
               placeholder="Please specify"
               className="mt-2 w-full px-3 py-2 rounded-lg bg-gray-800 text-white"
+              required={showOtherPurpose}
             />
           )}
         </div>
@@ -220,7 +231,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
         </div>
         <div>
           <Label>Vehicle</Label>
-           <Select name="vehicle">
+           <Select name="vehicle" required>
             <SelectTrigger className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white">
                 <SelectValue placeholder="Select vehicle"/>
             </SelectTrigger>
