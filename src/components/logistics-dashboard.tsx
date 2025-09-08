@@ -76,6 +76,7 @@ export default function LogisticsDashboard() {
     form.reset();
   }
 
+  const watchedDate = form.watch('date');
 
   return (
     <div className="grid flex-1 items-start gap-4 lg:grid-cols-3 lg:gap-8">
@@ -329,8 +330,12 @@ export default function LogisticsDashboard() {
           <CardContent>
             <Calendar
               mode="single"
-              selected={new Date('2025-09-08')}
+              selected={watchedDate}
+              onSelect={(date) => form.setValue('date', date as Date, { shouldValidate: true })}
               className="rounded-md border"
+              disabled={(date) =>
+                date < new Date(new Date().setHours(0,0,0,0))
+              }
               classNames={{
                 month: 'space-y-4 p-3',
                 head_cell: 'w-12 font-normal text-sm',
