@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { notifyAdminOfNewRequest } from '@/ai/flows/send-notification-flow';
 
 
 interface BookingFormProps {
@@ -94,15 +95,29 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
         }
 
         try {
-            await addDoc(collection(db, 'requests'), bookingRequest);
+            const docRef = await addDoc(collection(db, 'requests'), bookingRequest);
             toast({
                 title: 'Booking Submitted!',
                 description: 'Your logistics appointment has been successfully requested.',
             });
+            
+            // Notify admin
+            try {
+                await notifyAdminOfNewRequest({
+                    requestId: docRef.id,
+                    ...bookingRequest,
+                });
+            } catch (notificationError) {
+                console.error("Failed to send notification:", notificationError);
+                // We don't show a toast here because the main action (booking) succeeded.
+                // This failure should be logged for developers.
+            }
+            
             form.reset();
             setDescriptionRows([{ description: '', qty: 1, remarks: '' }]);
             setShowOtherPurpose(false);
             onDateChange(new Date());
+
         } catch (error) {
             console.error('Error submitting booking:', error);
             const errorMessage = (error instanceof Error) ? error.message : 'An unknown error occurred.';
