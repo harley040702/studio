@@ -1,22 +1,60 @@
 
 'use client';
 
+import { useState } from 'react';
+import BookingCalendar from './booking-calendar';
+import BookingModal from './booking-modal';
+
 const trips = [
-    { id: 1, name: 'Trip to Destination A'},
-    { id: 2, name: 'Trip to Destination B'},
+    { id: 1, name: 'Trip to Destination A', date: new Date().toDateString()},
+    { id: 2, name: 'Trip to Destination B', date: new Date().toDateString()},
 ];
 
 export default function DriverPortal() {
+  const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+
+  const handleOpenModal = (date: string, bookings: any[]) => {
+    // For drivers, we'll filter trips for the selected date.
+    const tripsForDay = trips.filter(trip => new Date(trip.date).toDateString() === date);
+    const bookingsForDay = tripsForDay.map(trip => ({
+        time: "All Day",
+        name: trip.name,
+        purpose: "Assigned Trip"
+    }));
+    setModalData({date, bookings: bookingsForDay});
+  }
+
+  const handleCloseModal = () => {
+    setModalData(null);
+  }
+
+  const handleDateChange = (date: Date | undefined) => {
+    setSelectedDate(date);
+  };
+
   return (
-    <div className="flex-grow flex flex-col gap-6 w-full max-w-4xl">
-        <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
-            <h2 className="text-xl font-bold text-green-400 mb-4 text-center">My Assigned Trips</h2>
-            <ul id="driverTripList" className="space-y-3">
-                {trips.map(trip => (
-                    <li key={trip.id} className="p-3 rounded-lg bg-gray-800">{trip.name}</li>
-                ))}
-            </ul>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-1 flex flex-col gap-8">
+            <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
+                <h2 className="text-xl font-bold text-green-400 mb-4 text-center">My Assigned Trips</h2>
+                <ul id="driverTripList" className="space-y-3">
+                    {trips.map(trip => (
+                        <li key={trip.id} className="p-3 rounded-lg bg-gray-800">{trip.name}</li>
+                    ))}
+                </ul>
+            </div>
         </div>
+
+        <div className="lg:col-span-2 flex flex-col gap-8">
+            <BookingCalendar 
+              onDayClick={handleOpenModal} 
+              selectedDate={selectedDate}
+              onDateChange={handleDateChange} 
+            />
+        </div>
+
+        {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
     </div>
   );
 }

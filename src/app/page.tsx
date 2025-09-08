@@ -64,57 +64,51 @@ export default function Home() {
           id="appSection"
           className="flex-grow w-full max-w-7xl mx-auto p-4 md:p-8"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-            
-            {/* Left Column */}
-            <div className="lg:col-span-1 flex flex-col gap-8">
-              {!isDriver && <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>}
-              {!isAdmin && !isDriver && <BookingHistory />}
-            </div>
+          {isDriver ? (
+            <DriverPortal />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+              {/* Left Column */}
+              <div className="lg:col-span-1 flex flex-col gap-8">
+                <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>
+                {!isAdmin && <BookingHistory />}
+              </div>
 
-            {/* Right Column */}
-            <div className="lg:col-span-2 flex flex-col gap-8">
-              {isDriver && <DriverPortal />}
-              
-              {!isDriver && (
-                <>
+              {/* Right Column */}
+              <div className="lg:col-span-2 flex flex-col gap-8">
                   {isAdmin && (
-                    <div
-                      id="adminTabs"
-                      className="w-full mb-2 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
-                    >
-                      <Button
-                        id="tabCalendar"
-                        onClick={() => setActiveTab('calendar')}
-                        variant={activeTab === 'calendar' ? 'default' : 'ghost'}
-                        className={`w-full ${activeTab === 'calendar' ? 'active-tab' : 'text-white'}`}
+                      <div
+                        id="adminTabs"
+                        className="w-full mb-2 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
                       >
-                        Calendar View
-                      </Button>
-                      <Button
-                        id="tabManage"
-                        onClick={() => setActiveTab('manage')}
-                         variant={activeTab === 'manage' ? 'default' : 'ghost'}
-                        className={`w-full ${activeTab === 'manage' ? 'active-tab' : 'text-white'}`}
-                      >
-                        Manage Requests
-                      </Button>
-                    </div>
-                  )}
-
+                        <Button
+                          id="tabCalendar"
+                          onClick={() => setActiveTab('calendar')}
+                          variant={activeTab === 'calendar' ? 'default' : 'ghost'}
+                          className={`w-full ${activeTab === 'calendar' ? 'active-tab' : 'text-white'}`}
+                        >
+                          Calendar View
+                        </Button>
+                        <Button
+                          id="tabManage"
+                          onClick={() => setActiveTab('manage')}
+                          variant={activeTab === 'manage' ? 'default' : 'ghost'}
+                          className={`w-full ${activeTab === 'manage' ? 'active-tab' : 'text-white'}`}
+                        >
+                          Manage Requests
+                        </Button>
+                      </div>
+                    )}
                   <BookingCalendar 
                     onDayClick={handleOpenModal} 
                     selectedDate={selectedDate}
                     onDateChange={handleDateSelect} 
                   />
-                  
                   {isAdmin && activeTab === 'manage' && <ManageRequests />}
-                </>
-              )}
+              </div>
             </div>
-
-          </div>
-          {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
+          )}
+          {modalData && !isDriver && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
         </main>
       )}
     </div>
