@@ -66,10 +66,6 @@ export default function ManageRequests() {
         requestId: id,
         checklist: { cargoLoaded: false, documentsCompleted: false, vehicleChecked: false },
     };
-    
-    // Explicitly remove the id from the new booking data.
-    delete (newBookingData as any).id;
-
 
     batch.set(newBookingRef, newBookingData);
 
