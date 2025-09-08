@@ -54,6 +54,8 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
     
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        const form = e.currentTarget;
+
         if(!currentUser) {
             toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to book.' });
             return;
@@ -64,7 +66,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
           return;
         }
 
-        const formData = new FormData(e.currentTarget);
+        const formData = new FormData(form);
         let purpose = formData.get('purpose') as string;
         if (purpose === 'Others') {
             purpose = formData.get('otherPurpose') as string;
@@ -80,7 +82,6 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
             time: formData.get('time') as string,
             purpose,
             vehicle: vehicle,
-            plate: vehicle, // Assuming vehicle name is also the plate for now
             descriptions: descriptionRows.filter(r => r.description),
             status: 'pending',
             submittedBy: currentUser.email,
@@ -98,7 +99,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
                 title: 'Booking Submitted!',
                 description: 'Your logistics appointment has been successfully requested.',
             });
-            e.currentTarget.reset();
+            form.reset();
             setDescriptionRows([{ description: '', qty: 1, remarks: '' }]);
             setShowOtherPurpose(false);
             onDateChange(new Date());
