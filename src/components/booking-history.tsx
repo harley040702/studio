@@ -38,7 +38,7 @@ export default function BookingHistory() {
                     </span>
                 </div>
                 <p className="text-sm text-gray-400">{item.name} to {item.destination}</p>
-                <p className="text-xs text-gray-500">{new Date(item.date).toDateString()} at {item.time}</p>
+                <p className="text-xs text-gray-500">{new Date(item.date.replace(/-/g, '/')).toDateString()} at {item.time}</p>
             </li>
         ))}
       </ul>

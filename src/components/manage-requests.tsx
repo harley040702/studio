@@ -52,9 +52,14 @@ export default function ManageRequests() {
     const newBookingRef = doc(collection(db, "bookings"));
     const { id, ...requestData } = selectedRequest;
     
+    // Correctly handle the date string to avoid timezone issues.
+    // The requestData.date is 'yyyy-MM-dd'. We need to parse it as UTC.
+    const dateParts = requestData.date.split('-').map(part => parseInt(part, 10));
+    const bookingDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+
     const newBookingData = {
         ...requestData,
-        date: new Date(requestData.date), // Ensure date is a Timestamp
+        date: bookingDate,
         status: 'approved' as const,
         driverEmail: selectedDriver,
         approvedAt: serverTimestamp(),
@@ -119,7 +124,7 @@ export default function ManageRequests() {
                   <div>
                       <p className="font-bold">{req.vehicle} - {req.purpose}</p>
                       <p className="text-sm">{req.name} to {req.destination}</p>
-                      <p className="text-xs text-gray-400">{new Date(req.date).toDateString()} at {req.time}</p>
+                      <p className="text-xs text-gray-400">{new Date(req.date).toDateString()}</p>
                       <p className="text-xs text-gray-500">Submitted by: {req.submittedBy}</p>
                   </div>
                   <div className="flex gap-2">
