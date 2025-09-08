@@ -18,6 +18,7 @@ export default function Home() {
   const { currentUser, isAdmin, isDriver, loading } = useAuth();
   const [activeTab, setActiveTab] = useState('calendar');
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
 
   const handleLogout = async () => {
     try {
@@ -34,9 +35,17 @@ export default function Home() {
   const handleCloseModal = () => {
     setModalData(null);
   }
+
+  const handleDateSelect = (date: Date | undefined) => {
+    setSelectedDate(date);
+  };
   
   if (loading) {
-    return <div>Loading...</div>; // Or a proper loading spinner
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
   }
 
 
@@ -53,47 +62,57 @@ export default function Home() {
       ) : (
         <main
           id="appSection"
-          className="flex-grow flex flex-col lg:flex-row items-start justify-center gap-8 px-4 py-8 w-full"
+          className="flex-grow w-full max-w-7xl mx-auto p-4 md:p-8"
         >
-          {isAdmin && (
-            <div
-              id="adminTabs"
-              className="w-full mb-6 flex gap-4 justify-center"
-            >
-              <Button
-                id="tabCalendar"
-                onClick={() => setActiveTab('calendar')}
-                className={activeTab === 'calendar' ? 'active-tab' : ''}
-              >
-                Calendar View
-              </Button>
-              <Button
-                id="tabManage"
-                onClick={() => setActiveTab('manage')}
-                className={activeTab === 'manage' ? 'active-tab' : ''}
-              >
-                Manage Requests
-              </Button>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            
+            {/* Left Column */}
+            <div className="lg:col-span-1 flex flex-col gap-8">
+              {!isDriver && <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>}
+              {!isAdmin && !isDriver && <BookingHistory />}
             </div>
-          )}
 
-          <div
-            id="calendarView"
-            className={`flex-grow lg:flex-grow-0 lg:w-full max-w-md ${
-              (isAdmin && activeTab !== 'calendar') || isDriver ? 'hidden' : ''
-            }`}
-          >
-            <BookingForm />
-          </div>
+            {/* Right Column */}
+            <div className="lg:col-span-2 flex flex-col gap-8">
+              {isDriver && <DriverPortal />}
+              
+              {!isDriver && (
+                <>
+                  {isAdmin && (
+                    <div
+                      id="adminTabs"
+                      className="w-full mb-2 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
+                    >
+                      <Button
+                        id="tabCalendar"
+                        onClick={() => setActiveTab('calendar')}
+                        variant={activeTab === 'calendar' ? 'default' : 'ghost'}
+                        className={`w-full ${activeTab === 'calendar' ? 'active-tab' : 'text-white'}`}
+                      >
+                        Calendar View
+                      </Button>
+                      <Button
+                        id="tabManage"
+                        onClick={() => setActiveTab('manage')}
+                         variant={activeTab === 'manage' ? 'default' : 'ghost'}
+                        className={`w-full ${activeTab === 'manage' ? 'active-tab' : 'text-white'}`}
+                      >
+                        Manage Requests
+                      </Button>
+                    </div>
+                  )}
 
-          <div className="flex flex-col gap-6 w-full max-w-4xl">
-            <BookingCalendar onDayClick={handleOpenModal} />
-            
-            {isAdmin && activeTab === 'manage' && <ManageRequests />}
-            
-            {!isAdmin && !isDriver && <BookingHistory />}
+                  <BookingCalendar 
+                    onDayClick={handleOpenModal} 
+                    selectedDate={selectedDate}
+                    onDateChange={handleDateSelect} 
+                  />
+                  
+                  {isAdmin && activeTab === 'manage' && <ManageRequests />}
+                </>
+              )}
+            </div>
 
-            {isDriver && <DriverPortal />}
           </div>
           {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
         </main>

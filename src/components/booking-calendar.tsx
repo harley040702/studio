@@ -1,16 +1,18 @@
 'use client';
 import { Calendar } from '@/components/ui/calendar';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 
 interface BookingCalendarProps {
     onDayClick: (date: string, bookings: any[]) => void;
+    selectedDate: Date | undefined;
+    onDateChange: (date: Date | undefined) => void;
 }
 
 
-export default function BookingCalendar({onDayClick}: BookingCalendarProps) {
+export default function BookingCalendar({onDayClick, selectedDate, onDateChange}: BookingCalendarProps) {
 
   const handleDayClick = (date: Date | undefined) => {
     if(!date) return;
+    onDateChange(date);
     // In a real app, you would fetch bookings for this date
     const bookings = [
         {time: "10:00", name: "John Doe", purpose: "Delivery"},
@@ -25,16 +27,24 @@ export default function BookingCalendar({onDayClick}: BookingCalendarProps) {
         Vehicle Booking Calendar
       </h2>
       <Calendar 
+        mode="single"
+        selected={selectedDate}
+        onSelect={handleDateSelect}
         onDayClick={handleDayClick}
-        className="text-white"
+        className="text-white w-full"
         classNames={{
-            caption_label: "text-white",
-            nav_button: "text-white",
-            head_cell: "text-green-400",
-            day: "text-white hover:bg-green-700",
-            day_today: "bg-green-500 text-black",
-            day_selected: "bg-green-600 text-black"
-
+            root: "w-full",
+            months: "w-full",
+            month: "w-full",
+            table: "w-full",
+            caption_label: "text-white text-lg font-bold",
+            nav_button: "text-white h-8 w-8 hover:bg-green-800 rounded-full",
+            head_cell: "text-green-400 font-semibold w-full",
+            row: "w-full flex justify-around",
+            cell: "w-full",
+            day: "h-12 w-full text-base text-white rounded-full hover:bg-green-700 transition-colors",
+            day_today: "bg-green-500/80 text-black font-bold",
+            day_selected: "bg-green-600 text-black focus:bg-green-600"
         }}
        />
     </div>

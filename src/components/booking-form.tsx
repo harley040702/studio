@@ -11,8 +11,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { format } from 'date-fns';
+import { Calendar as CalendarIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-export default function BookingForm() {
+interface BookingFormProps {
+  selectedDate: Date | undefined;
+  onDateChange: (date: Date | undefined) => void;
+}
+
+export default function BookingForm({ selectedDate, onDateChange }: BookingFormProps) {
     const { toast } = useToast();
     const [showOtherPurpose, setShowOtherPurpose] = useState(false);
     const [descriptionRows, setDescriptionRows] = useState([
@@ -27,11 +37,7 @@ export default function BookingForm() {
     };
 
     const handlePurposeChange = (value: string) => {
-        if (value === 'Others') {
-        setShowOtherPurpose(true);
-        } else {
-        setShowOtherPurpose(false);
-        }
+        setShowOtherPurpose(value === 'Others');
     };
     
     const handleSubmit = (e: React.FormEvent) => {
@@ -49,32 +55,62 @@ export default function BookingForm() {
       </h2>
       <form id="bookingForm" className="space-y-4" onSubmit={handleSubmit}>
         <div>
-          <Label>Name</Label>
+          <Label htmlFor="nameInput">Name</Label>
           <Input id="nameInput" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
-          <Label>Project</Label>
+          <Label htmlFor="projectInput">Project</Label>
           <Input id="projectInput" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
-          <Label>Destination</Label>
+          <Label htmlFor="destinationInput">Destination</Label>
           <Input id="destinationInput" type="text" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
-          <Label>Date</Label>
-          <Input id="dateInput" type="date" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
+          <Label htmlFor="dateInput">Date</Label>
+           <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant={"outline"}
+                className={cn(
+                  "w-full justify-start text-left font-normal bg-gray-800 text-white hover:bg-gray-700 hover:text-white",
+                  !selectedDate && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {selectedDate ? format(selectedDate, "PPP") : <span>Pick a date</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0 bg-gray-900 border-green-500">
+              <Calendar
+                mode="single"
+                selected={selectedDate}
+                onSelect={onDateChange}
+                initialFocus
+                className="text-white"
+                classNames={{
+                    caption_label: "text-white",
+                    nav_button: "text-white",
+                    head_cell: "text-green-400",
+                    day: "text-white hover:bg-green-700",
+                    day_today: "bg-green-500 text-black",
+                    day_selected: "bg-green-600 text-black"
+                }}
+              />
+            </PopoverContent>
+          </Popover>
         </div>
         <div>
-          <Label>Time</Label>
+          <Label htmlFor="timeInput">Time</Label>
           <Input id="timeInput" type="time" className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white" required />
         </div>
         <div>
           <Label>Purpose</Label>
-           <Select onValueChange={handlePurposeChange} required>
+           <Select onValueChange={handlePurposeChange}>
              <SelectTrigger className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white">
                 <SelectValue placeholder="Select purpose" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-gray-800 text-white border-green-500">
                 <SelectItem value="Delivery">Delivery</SelectItem>
                 <SelectItem value="Pull-Out">Pull-Out</SelectItem>
                 <SelectItem value="Return">Return</SelectItem>
@@ -91,23 +127,23 @@ export default function BookingForm() {
           )}
         </div>
         <div id="descriptionSection" className="mt-4">
-          <h3>Additional Details</h3>
-          <table className="w-full text-sm text-left text-gray-400 border border-gray-700 rounded-lg">
-            <thead className="bg-gray-800 text-gray-300">
+          <h3 className="text-lg text-green-400 mb-2">Additional Details</h3>
+          <table className="w-full text-sm text-left text-gray-400 border-separate border-spacing-y-2">
+            <thead className="text-gray-300">
               <tr>
-                <th className="p-2">Description</th>
-                <th className="p-2">Quantity</th>
-                <th className="p-2">Remarks</th>
+                <th className="p-2 text-left">Description</th>
+                <th className="p-2 text-left">Quantity</th>
+                <th className="p-2 text-left">Remarks</th>
               </tr>
             </thead>
-            <tbody id="descriptionTableBody" className="bg-gray-900">
+            <tbody id="descriptionTableBody">
               {descriptionRows.map((row, index) => (
                 <tr key={index}>
                   <td className="p-1">
                     <Input type="text" placeholder="Description" className="bg-gray-800"/>
                   </td>
                   <td className="p-1">
-                    <Input type="number" placeholder="Qty" className="bg-gray-800" />
+                    <Input type="number" placeholder="Qty" className="w-20 bg-gray-800" />
                   </td>
                   <td className="p-1">
                     <Input type="text" placeholder="Remarks" className="bg-gray-800"/>
@@ -120,18 +156,19 @@ export default function BookingForm() {
             type="button"
             id="addDescriptionRowBtn"
             onClick={handleAddRow}
-            className="mt-2 px-3 py-1 bg-blue-500 hover:bg-blue-600 rounded text-white"
+            variant="outline"
+            className="mt-2 text-green-400 border-green-400 hover:bg-green-900 hover:text-green-300"
           >
             + Add Row
           </Button>
         </div>
         <div>
           <Label>Vehicle</Label>
-           <Select required>
+           <Select>
             <SelectTrigger className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white">
                 <SelectValue placeholder="Select vehicle"/>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-gray-800 text-white border-green-500">
               <SelectItem value="HYUNDAI H100">HYUNDAI H100</SelectItem>
               <SelectItem value="MITSUBISHI CLOSED VAN">
                 MITSUBISHI CLOSED VAN
@@ -141,7 +178,7 @@ export default function BookingForm() {
         </div>
         <Button
           type="submit"
-          className="w-full py-2 rounded-lg bg-green-500 hover:bg-green-600 text-black font-bold shadow-lg"
+          className="w-full py-3 text-lg rounded-lg bg-green-500 hover:bg-green-600 text-black font-bold shadow-lg"
         >
           Book Appointment
         </Button>

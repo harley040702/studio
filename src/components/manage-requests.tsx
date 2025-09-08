@@ -8,7 +8,7 @@ const pendingRequests = [
 
 export default function ManageRequests() {
   return (
-    <div className="hidden bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
+    <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
       <h2 className="text-xl font-bold text-green-400 mb-4 text-center">
         Pending Requests
       </h2>
