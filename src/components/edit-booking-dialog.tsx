@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
 import { Label } from './ui/label';
+import { Input } from './ui/input';
 import { Calendar } from './ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import {
@@ -43,11 +44,12 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
   const initialDate = new Date(initialDateParts[0], initialDateParts[1] - 1, initialDateParts[2]);
 
   const [editedDate, setEditedDate] = useState<Date | undefined>(initialDate);
+  const [editedTime, setEditedTime] = useState(booking.time);
   const [selectedDriver, setSelectedDriver] = useState(booking.driverEmail);
 
   const handleSaveChanges = async () => {
-    if (!editedDate || !selectedDriver) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Date and driver are required.' });
+    if (!editedDate || !selectedDriver || !editedTime) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Date, time, and driver are required.' });
       return;
     }
 
@@ -55,6 +57,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
     try {
       await updateDoc(bookingRef, {
         date: format(editedDate, 'yyyy-MM-dd'),
+        time: editedTime,
         driverEmail: selectedDriver,
       });
       toast({ title: 'Success', description: 'Booking updated successfully.' });
@@ -115,6 +118,16 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
               </PopoverContent>
             </Popover>
           </div>
+           <div className="space-y-2">
+             <Label htmlFor="time-input">Adjust Time</Label>
+             <Input
+                id="time-input"
+                type="time"
+                value={editedTime}
+                onChange={(e) => setEditedTime(e.target.value)}
+                className="w-full bg-gray-800"
+              />
+           </div>
           <div className="space-y-2">
             <Label htmlFor="driver-select">Assign Driver</Label>
             <Select value={selectedDriver} onValueChange={setSelectedDriver}>
@@ -133,7 +146,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
           <DialogClose asChild>
             <Button type="button" variant="ghost">Cancel</Button>
           </DialogClose>
-          <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleSaveChanges} disabled={!selectedDriver || !editedDate}>
+          <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleSaveChanges} disabled={!selectedDriver || !editedDate || !editedTime}>
             Save Changes
           </Button>
         </DialogFooter>
