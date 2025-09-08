@@ -6,13 +6,12 @@ import { getFirestore } from "firebase/firestore";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-    apiKey: "AIzaSyCQ7_MBS6eEYG2GPfCMFpR1uSrdPEUmlP8",
-    authDomain: "modular-majestics-logist-31872.firebaseapp.com",
-    projectId: "modular-majestics-logist-31872",
-    storageBucket: "modular-majestics-logist-31872.appspot.com",
-    messagingSenderId: "452594098102",
-    appId: "1:452594098102:web:29a66f4b96ccb6caa9ab17",
-    measurementId: "G-7PYRXNPPWM"
+    projectId: "adaptable-canvas",
+    appId: "1:1072687547556:web:eafb34fe3b649931edd231",
+    storageBucket: "adaptable-canvas.firebasestorage.app",
+    apiKey: "AIzaSyAHDWViFUCD1ATv1YN9fW4DcO6FWi-CpoQ",
+    authDomain: "adaptable-canvas.firebaseapp.com",
+    messagingSenderId: "1072687547556"
 };
 
 // Initialize Firebase
