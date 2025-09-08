@@ -5,10 +5,7 @@ import { useState } from 'react';
 import BookingCalendar from './booking-calendar';
 import BookingModal from './booking-modal';
 
-const trips = [
-    { id: 1, name: 'Trip to Destination A', date: new Date().toDateString()},
-    { id: 2, name: 'Trip to Destination B', date: new Date().toDateString()},
-];
+const trips: any[] = [];
 
 export default function DriverPortal() {
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
@@ -22,7 +19,7 @@ export default function DriverPortal() {
         name: trip.name,
         purpose: "Assigned Trip"
     }));
-    setModalData({date, bookings: bookingsForDay});
+    setModalData({date, bookings: bookingsForDay.length > 0 ? bookingsForDay : bookings});
   }
 
   const handleCloseModal = () => {
@@ -39,9 +36,13 @@ export default function DriverPortal() {
             <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
                 <h2 className="text-xl font-bold text-green-400 mb-4 text-center">My Assigned Trips</h2>
                 <ul id="driverTripList" className="space-y-3">
-                    {trips.map(trip => (
-                        <li key={trip.id} className="p-3 rounded-lg bg-gray-800">{trip.name}</li>
-                    ))}
+                    {trips.length > 0 ? (
+                        trips.map(trip => (
+                            <li key={trip.id} className="p-3 rounded-lg bg-gray-800">{trip.name}</li>
+                        ))
+                    ) : (
+                        <li className="text-center text-gray-400">No assigned trips.</li>
+                    )}
                 </ul>
             </div>
         </div>

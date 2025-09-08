@@ -1,10 +1,7 @@
 
 'use client';
 
-const pendingRequests = [
-    { id: 1, name: 'Request 1', status: 'pending' },
-    { id: 2, name: 'Request 2', status: 'pending' },
-];
+const pendingRequests: any[] = [];
 
 export default function ManageRequests() {
   return (
@@ -13,11 +10,15 @@ export default function ManageRequests() {
         Pending Requests
       </h2>
       <ul id="pendingList" className="space-y-3">
-        {pendingRequests.map(req => (
-            <li key={req.id} className="pending-item status-pending p-3 rounded-lg bg-gray-800">
-                {req.name}
-            </li>
-        ))}
+        {pendingRequests.length > 0 ? (
+            pendingRequests.map(req => (
+                <li key={req.id} className="pending-item status-pending p-3 rounded-lg bg-gray-800">
+                    {req.name}
+                </li>
+            ))
+        ) : (
+            <li className="text-center text-gray-400">No pending requests.</li>
+        )}
       </ul>
     </div>
   );

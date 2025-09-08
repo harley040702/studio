@@ -1,3 +1,4 @@
+
 'use client';
 import { Calendar } from '@/components/ui/calendar';
 
@@ -13,11 +14,9 @@ export default function BookingCalendar({onDayClick, selectedDate, onDateChange}
   const handleDayClick = (date: Date | undefined) => {
     if(!date) return;
     onDateChange(date);
-    // In a real app, you would fetch bookings for this date
-    const bookings = [
-        {time: "10:00", name: "John Doe", purpose: "Delivery"},
-        {time: "14:30", name: "Jane Smith", purpose: "Pickup"}
-    ];
+    // In a real app, you would fetch bookings for this date.
+    // For now, we pass an empty array.
+    const bookings: any[] = [];
     onDayClick(date.toDateString(), bookings);
   }
 

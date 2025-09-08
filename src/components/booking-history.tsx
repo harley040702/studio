@@ -1,10 +1,7 @@
 
 'use client';
 
-const history = [
-    { id: 1, name: 'Past Booking 1', status: 'approved' },
-    { id: 2, name: 'Past Booking 2', status: 'rejected' },
-];
+const history: any[] = [];
 
 export default function BookingHistory() {
   return (
@@ -13,11 +10,15 @@ export default function BookingHistory() {
         My Booking History
       </h2>
       <ul id="userHistoryList" className="space-y-3">
-        {history.map(item => (
-            <li key={item.id} className={`pending-item status-${item.status} p-3 rounded-lg bg-gray-800`}>
-                {item.name}
-            </li>
-        ))}
+        {history.length > 0 ? (
+            history.map(item => (
+                <li key={item.id} className={`pending-item status-${item.status} p-3 rounded-lg bg-gray-800`}>
+                    {item.name}
+                </li>
+            ))
+        ) : (
+            <li className="text-center text-gray-400">No booking history available.</li>
+        )}
       </ul>
     </div>
   );
