@@ -67,7 +67,7 @@ export default function DriverPortal() {
 
   return (
     <>
-      <div id="driverTabs" className="w-full mb-6 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg">
+      <div id="driverTabs" className="w-full mb-6 flex flex-col sm:flex-row gap-2 sm:gap-4 justify-center bg-gray-900/80 p-2 rounded-lg">
           <Button
               id="tabTrips"
               onClick={() => setActiveTab('trips')}
@@ -87,8 +87,8 @@ export default function DriverPortal() {
       </div>
 
       {activeTab === 'trips' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-gray-900 bg-opacity-80 p-4 sm:p-6 rounded-2xl card-style">
                 <h2 className="text-xl font-bold text-green-400 mb-4 text-center">Upcoming Trips</h2>
                 <ul id="driverTripList" className="space-y-3 max-h-[70vh] overflow-y-auto">
                     {loading && <li className="text-center text-gray-400">Loading trips...</li>}
@@ -129,7 +129,7 @@ export default function DriverPortal() {
                     ))}
                 </ul>
             </div>
-            <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
+            <div className="bg-gray-900 bg-opacity-80 p-4 sm:p-6 rounded-2xl card-style">
                 <h2 className="text-xl font-bold text-green-400 mb-4 text-center">Completed Trips</h2>
                 <ul id="driverCompletedTripList" className="space-y-3 max-h-[70vh] overflow-y-auto">
                     {loading && <li className="text-center text-gray-400">Loading trips...</li>}

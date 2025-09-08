@@ -23,23 +23,25 @@ export default function Header({ isLoggedIn, onLogout, isAdmin, isDriver, userEm
     const welcomeText = isAdmin ? `Welcome, Admin` : isDriver ? 'Welcome, Driver' : 'Welcome';
     
     return (
-       <span id="userWelcome" className="text-green-300">{welcomeText} ({userEmail}) {roleBadge}</span>
+       <span id="userWelcome" className="text-green-300 text-xs sm:text-sm hidden md:inline">
+          {welcomeText} ({userEmail}) {roleBadge}
+       </span>
     )
   }
 
   return (
-    <header className="header-style py-6 flex justify-between items-center px-6">
-      <h1 className="text-3xl font-bold text-green-400 uppercase tracking-widest">
-        MODULAR MAJESTICS LOGISTIC
+    <header className="header-style py-4 md:py-6 flex justify-between items-center px-4 md:px-6">
+      <h1 className="text-xl md:text-3xl font-bold text-green-400 uppercase tracking-widest">
+        MODULAR MAJESTICS
       </h1>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 md:gap-4">
         {isLoggedIn && (
            <>
             {welcomeMessage()}
             <Button
               id="logoutBtn"
               onClick={onLogout}
-              className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg"
+              className="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-sm"
             >
               Logout
             </Button>

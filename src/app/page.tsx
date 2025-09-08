@@ -69,22 +69,22 @@ export default function Home() {
       ) : (
         <main
           id="appSection"
-          className="flex-grow w-full max-w-7xl mx-auto p-4 md:p-8"
+          className="flex-grow w-full max-w-7xl mx-auto p-4 md:p-6"
         >
           {isDriver ? (
             <DriverPortal />
           ) : isAdmin ? (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
               {/* Left Column */}
-              <div className="lg:col-span-1 flex flex-col gap-8">
+              <div className="md:col-span-1 flex flex-col gap-6">
                 <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>
               </div>
 
               {/* Right Column */}
-              <div className="lg:col-span-2 flex flex-col gap-8">
+              <div className="md:col-span-2 flex flex-col gap-6">
                   <div
                     id="adminTabs"
-                    className="w-full mb-2 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
+                    className="w-full mb-2 flex flex-col sm:flex-row gap-2 sm:gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
                   >
                     <Button
                       id="tabCalendar"
@@ -119,7 +119,7 @@ export default function Home() {
             <>
                <div
                   id="userTabs"
-                  className="w-full mb-6 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
+                  className="w-full mb-6 flex flex-col sm:flex-row gap-2 sm:gap-4 justify-center bg-gray-900/80 p-2 rounded-lg"
                 >
                   <Button
                     id="tabBooking"
@@ -147,19 +147,25 @@ export default function Home() {
                   </Button>
                 </div>
                 {userActiveTab === 'booking' && (
-                  <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>
+                  <div className="max-w-2xl mx-auto">
+                    <BookingForm selectedDate={selectedDate} onDateChange={setSelectedDate}/>
+                  </div>
                 )}
                 {userActiveTab === 'calendar' && (
-                  <BookingCalendar 
-                    onDayClick={handleOpenModal} 
-                    selectedDate={selectedDate}
-                    onDateChange={handleDateSelect} 
-                    bookings={bookings}
-                    requests={requests}
-                  />
+                  <div className="max-w-3xl mx-auto">
+                    <BookingCalendar 
+                      onDayClick={handleOpenModal} 
+                      selectedDate={selectedDate}
+                      onDateChange={handleDateSelect} 
+                      bookings={bookings}
+                      requests={requests}
+                    />
+                  </div>
                 )}
                 {userActiveTab === 'history' && (
-                  <BookingHistory />
+                   <div className="max-w-2xl mx-auto">
+                      <BookingHistory />
+                   </div>
                 )}
             </>
           )}
