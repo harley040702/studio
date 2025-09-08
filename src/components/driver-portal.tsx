@@ -19,13 +19,16 @@ export default function DriverPortal() {
   const { bookings: allBookings, loading: bookingsLoading, error: bookingsError } = useBookings();
   const { requests, loading: requestsLoading, error: requestsError } = useRequests();
 
+  const [activeTab, setActiveTab] = useState('trips');
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
 
-  const assignedTrips = currentUser ? allBookings.filter(b => b.driverEmail === currentUser.email) : [];
+  const assignedTrips = currentUser ? allBookings.filter(b => b.driverEmail === currentUser.email && b.status !== 'completed') : [];
+  const completedTrips = currentUser ? allBookings.filter(b => b.driverEmail === currentUser.email && b.status === 'completed') : [];
+
 
   const handleOpenModal = (date: string, bookings: any[]) => {
-    const tripsForDay = assignedTrips.filter(trip => new Date(trip.date).toDateString() === date);
+    const tripsForDay = allBookings.filter(trip => new Date(trip.date).toDateString() === date);
     setModalData({ date, bookings: tripsForDay });
   }
 
@@ -63,10 +66,30 @@ export default function DriverPortal() {
   const error = bookingsError || requestsError;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-1 flex flex-col gap-8">
+    <>
+      <div id="driverTabs" className="w-full mb-6 flex gap-4 justify-center bg-gray-900/80 p-2 rounded-lg">
+          <Button
+              id="tabTrips"
+              onClick={() => setActiveTab('trips')}
+              variant={activeTab === 'trips' ? 'default' : 'ghost'}
+              className={`w-full ${activeTab === 'trips' ? 'active-tab' : 'text-white'}`}
+          >
+              My Assigned Trips
+          </Button>
+          <Button
+              id="tabDriverCalendar"
+              onClick={() => setActiveTab('calendar')}
+              variant={activeTab === 'calendar' ? 'default' : 'ghost'}
+              className={`w-full ${activeTab === 'calendar' ? 'active-tab' : 'text-white'}`}
+          >
+              Vehicle Booking Calendar
+          </Button>
+      </div>
+
+      {activeTab === 'trips' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
-                <h2 className="text-xl font-bold text-green-400 mb-4 text-center">My Assigned Trips</h2>
+                <h2 className="text-xl font-bold text-green-400 mb-4 text-center">Upcoming Trips</h2>
                 <ul id="driverTripList" className="space-y-3 max-h-[70vh] overflow-y-auto">
                     {loading && <li className="text-center text-gray-400">Loading trips...</li>}
                     {error && <li className="text-center text-red-400 flex items-center justify-center gap-2"><AlertCircle size={18}/>Could not load trips.</li>}
@@ -106,19 +129,40 @@ export default function DriverPortal() {
                     ))}
                 </ul>
             </div>
+            <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
+                <h2 className="text-xl font-bold text-green-400 mb-4 text-center">Completed Trips</h2>
+                <ul id="driverCompletedTripList" className="space-y-3 max-h-[70vh] overflow-y-auto">
+                    {loading && <li className="text-center text-gray-400">Loading trips...</li>}
+                    {error && <li className="text-center text-red-400 flex items-center justify-center gap-2"><AlertCircle size={18}/>Could not load trips.</li>}
+                    {!loading && completedTrips.length === 0 && <li className="text-center text-gray-400">No completed trips.</li>}
+                    {!loading && completedTrips.map(trip => (
+                         <li key={trip.id} className="p-3 rounded-lg bg-gray-800 opacity-70">
+                           <div className="flex justify-between items-center">
+                             <p className="font-bold">{trip.vehicle} - {trip.purpose}</p>
+                             <CheckCircle className="text-green-500" />
+                           </div>
+                           <p className="text-sm">{trip.name} to {trip.destination}</p>
+                           <p className="text-xs text-gray-400">{new Date(trip.date).toDateString()} at {trip.time}</p>
+                        </li>
+                    ))}
+                </ul>
+            </div>
         </div>
+      )}
 
-        <div className="lg:col-span-2 flex flex-col gap-8">
-            <BookingCalendar 
-              onDayClick={handleOpenModal} 
-              selectedDate={selectedDate}
-              onDateChange={handleDateChange} 
-              bookings={allBookings}
-              requests={requests}
-            />
+      {activeTab === 'calendar' && (
+        <div className="max-w-3xl mx-auto">
+          <BookingCalendar 
+            onDayClick={handleOpenModal} 
+            selectedDate={selectedDate}
+            onDateChange={handleDateChange} 
+            bookings={allBookings}
+            requests={requests}
+          />
         </div>
+      )}
 
-        {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
-    </div>
+      {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
+    </>
   );
 }

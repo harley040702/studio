@@ -103,13 +103,15 @@ export default function Home() {
                       Manage Requests
                     </Button>
                   </div>
-                  <BookingCalendar 
-                    onDayClick={handleOpenModal} 
-                    selectedDate={selectedDate}
-                    onDateChange={handleDateSelect} 
-                    bookings={bookings}
-                    requests={requests}
-                  />
+                  {adminActiveTab === 'calendar' && (
+                    <BookingCalendar 
+                      onDayClick={handleOpenModal} 
+                      selectedDate={selectedDate}
+                      onDateChange={handleDateSelect} 
+                      bookings={bookings}
+                      requests={requests}
+                    />
+                  )}
                   {adminActiveTab === 'manage' && <ManageRequests />}
               </div>
             </div>
@@ -161,7 +163,7 @@ export default function Home() {
                 )}
             </>
           )}
-          {modalData && !isDriver && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
+          {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
         </main>
       )}
     </div>
