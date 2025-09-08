@@ -1,21 +1,13 @@
 import Header from '@/components/layout/header';
-import Footer from '@/components/layout/footer';
-import HeroSection from '@/components/sections/hero-section';
-import DestinationsSection from '@/components/sections/destinations-section';
-import ExpeditionsSection from '@/components/sections/expeditions-section';
-import AboutSection from '@/components/sections/about-section';
+import LogisticsDashboard from '@/components/logistics-dashboard';
 
 export default function Home() {
   return (
-    <>
+    <div className="flex min-h-screen w-full flex-col">
       <Header />
-      <main className="flex-1">
-        <HeroSection />
-        <DestinationsSection />
-        <ExpeditionsSection />
-        <AboutSection />
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        <LogisticsDashboard />
       </main>
-      <Footer />
-    </>
+    </div>
   );
 }
