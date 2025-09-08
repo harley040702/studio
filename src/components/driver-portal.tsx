@@ -95,15 +95,31 @@ export default function DriverPortal() {
                     {error && <li className="text-center text-red-400 flex items-center justify-center gap-2"><AlertCircle size={18}/>Could not load trips.</li>}
                     {!loading && assignedTrips.length === 0 && <li className="text-center text-gray-400">No assigned trips.</li>}
                     {!loading && assignedTrips.map(trip => (
-                        <li key={trip.id} className="p-3 rounded-lg bg-gray-800">
+                        <li key={trip.id} className="p-3 rounded-lg bg-gray-800 space-y-2">
                            <div className="flex justify-between items-center">
                              <p className="font-bold">{trip.vehicle} - {trip.purpose}</p>
                              {trip.status === 'completed' && <CheckCircle className="text-green-500" />}
                            </div>
-                           <p className="text-sm">{trip.name} to {trip.destination}</p>
+                           <p className="text-sm"><strong>Project:</strong> {trip.project}</p>
+                           <p className="text-sm"><strong>Requestor:</strong> {trip.name}</p>
+                           <p className="text-sm"><strong>Destination:</strong> {trip.destination}</p>
                            <p className="text-xs text-gray-400">{new Date(trip.date).toDateString()} at {trip.time}</p>
                            
-                           <div className="my-2 space-y-1">
+                           {trip.descriptions && trip.descriptions.length > 0 && (
+                             <div className="border-t border-gray-700 pt-2">
+                                <h4 className="text-sm font-semibold text-green-400 mb-1">Items:</h4>
+                                <ul className="text-xs list-disc list-inside space-y-1 text-gray-300">
+                                  {trip.descriptions.map((item, index) => (
+                                    <li key={index}>
+                                      {item.qty}x {item.description}
+                                      {item.remarks && ` (${item.remarks})`}
+                                    </li>
+                                  ))}
+                                </ul>
+                             </div>
+                           )}
+
+                           <div className="my-2 space-y-1 border-t border-gray-700 pt-2">
                                 {Object.entries(trip.checklist || {}).map(([key, value]) => (
                                     <label key={key} className="flex items-center gap-2 text-xs">
                                         <input 
@@ -162,7 +178,7 @@ export default function DriverPortal() {
         </div>
       )}
 
-      {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
+      {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} onEdit={() => {}} />}
     </>
   );
 }

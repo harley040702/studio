@@ -19,7 +19,7 @@ function isBooking(item: Booking | Request): item is Booking {
 }
 
 export default function BookingModal({ date, bookings, onClose, onEdit }: BookingModalProps) {
-    const { isAdmin } = useAuth();
+    const { isAdmin, isDriver } = useAuth();
     
     return (
         <div style={{display: 'flex'}} className="modal">
