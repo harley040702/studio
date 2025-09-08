@@ -11,11 +11,13 @@ import BookingHistory from '@/components/booking-history';
 import DriverPortal from '@/components/driver-portal';
 import { Button } from '@/components/ui/button';
 import BookingModal from '@/components/booking-modal';
+import EditBookingDialog from '@/components/edit-booking-dialog';
 import { useAuth } from '@/contexts/auth-context';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useBookings } from '@/hooks/use-bookings';
 import { useRequests } from '@/hooks/use-requests';
+import type { Booking } from '@/hooks/use-bookings';
 
 export default function Home() {
   const { currentUser, isAdmin, isDriver, loading } = useAuth();
@@ -25,6 +27,7 @@ export default function Home() {
   const [adminActiveTab, setAdminActiveTab] = useState('calendar');
   const [userActiveTab, setUserActiveTab] = useState('booking');
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
+  const [editBookingData, setEditBookingData] = useState<Booking | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
 
   const handleLogout = async () => {
@@ -42,6 +45,17 @@ export default function Home() {
   const handleCloseModal = () => {
     setModalData(null);
   }
+
+  const handleOpenEditDialog = (booking: Booking) => {
+    setEditBookingData(booking);
+    // We can close the daily modal when the edit dialog opens
+    setModalData(null);
+  };
+
+  const handleCloseEditDialog = () => {
+    setEditBookingData(null);
+  };
+
 
   const handleDateSelect = (date: Date | undefined) => {
     setSelectedDate(date);
@@ -169,7 +183,8 @@ export default function Home() {
                 )}
             </>
           )}
-          {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} />}
+          {modalData && <BookingModal date={modalData.date} bookings={modalData.bookings} onClose={handleCloseModal} onEdit={handleOpenEditDialog} />}
+          {editBookingData && <EditBookingDialog booking={editBookingData} onClose={handleCloseEditDialog} />}
         </main>
       )}
     </div>
