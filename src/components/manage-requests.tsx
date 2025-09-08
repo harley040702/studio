@@ -26,6 +26,11 @@ import {
 } from '@/components/ui/select';
 import { Label } from './ui/label';
 import type { Request } from '@/hooks/use-requests';
+import { Calendar } from './ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar as CalendarIcon } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 export default function ManageRequests() {
   const { requests, loading, error } = useRequests({ status: 'pending' });
@@ -33,16 +38,20 @@ export default function ManageRequests() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
   const [selectedDriver, setSelectedDriver] = useState('');
+  const [editedDate, setEditedDate] = useState<Date | undefined>(undefined);
 
   const openApproveDialog = (request: Request) => {
     setSelectedRequest(request);
     setSelectedDriver('');
+    // The date from firestore is 'yyyy-MM-dd'. Need to add a day because of timezone issues.
+    const dateParts = request.date.split('-').map(p => parseInt(p, 10));
+    setEditedDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
     setIsDialogOpen(true);
   };
 
   const handleApprove = async () => {
-    if (!selectedRequest || !selectedDriver) {
-        toast({ variant: 'destructive', title: 'Selection Missing', description: 'Please select a driver.' });
+    if (!selectedRequest || !selectedDriver || !editedDate) {
+        toast({ variant: 'destructive', title: 'Selection Missing', description: 'Please select a driver and a date.' });
         return;
     }
     
@@ -54,6 +63,7 @@ export default function ManageRequests() {
     
     const newBookingData = {
         ...requestData,
+        date: format(editedDate, 'yyyy-MM-dd'),
         status: 'approved' as const,
         driverEmail: selectedDriver,
         approvedAt: serverTimestamp(),
@@ -80,6 +90,7 @@ export default function ManageRequests() {
       setIsDialogOpen(false);
       setSelectedRequest(null);
       setSelectedDriver('');
+      setEditedDate(undefined);
     }
   };
 
@@ -135,10 +146,44 @@ export default function ManageRequests() {
             <DialogTitle className="text-green-400">Approve Request & Assign Driver</DialogTitle>
           </DialogHeader>
           <div className="py-4 space-y-4">
-             <div>
-                <p><strong>Requestor:</strong> {selectedRequest?.name}</p>
-                <p><strong>Vehicle:</strong> {selectedRequest?.vehicle}</p>
-                <p><strong>Date:</strong> {selectedRequest?.date ? new Date(selectedRequest.date.replace(/-/g, '/')).toDateString() : ''}</p>
+             <div className="grid grid-cols-2 gap-4">
+                <p><strong>Requestor:</strong></p><p>{selectedRequest?.name}</p>
+                <p><strong>Vehicle:</strong></p><p>{selectedRequest?.vehicle}</p>
+                <p><strong>Original Date:</strong></p><p>{selectedRequest?.date ? new Date(selectedRequest.date.replace(/-/g, '/')).toDateString() : ''}</p>
+             </div>
+             <div className="space-y-2">
+                <Label htmlFor="date-select">Adjust Date</Label>
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        variant={"outline"}
+                        className={cn(
+                        "w-full justify-start text-left font-normal bg-gray-800 text-white hover:bg-gray-700 hover:text-white",
+                        !editedDate && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {editedDate ? format(editedDate, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 bg-gray-900 border-green-500">
+                    <Calendar
+                        mode="single"
+                        selected={editedDate}
+                        onSelect={setEditedDate}
+                        initialFocus
+                        className="text-white"
+                        classNames={{
+                            caption_label: "text-white",
+                            nav_button: "text-white",
+                            head_cell: "text-green-400",
+                            day: "text-white hover:bg-green-700",
+                            day_today: "bg-green-500 text-black",
+                            day_selected: "bg-green-600 text-black"
+                        }}
+                    />
+                    </PopoverContent>
+                </Popover>
              </div>
              <div className="space-y-2">
                 <Label htmlFor="driver-select">Assign Driver</Label>
@@ -158,7 +203,7 @@ export default function ManageRequests() {
             <DialogClose asChild>
               <Button type="button" variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleApprove} disabled={!selectedDriver}>
+            <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleApprove} disabled={!selectedDriver || !editedDate}>
               Confirm & Approve
             </Button>
           </DialogFooter>
