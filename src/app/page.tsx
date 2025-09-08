@@ -142,7 +142,7 @@ export default function Home() {
                 {userActiveTab === 'calendar' && (
                   <BookingCalendar 
                     onDayClick={handleOpenModal} 
-                    selectedDate={selected_date}
+                    selectedDate={selectedDate}
                     onDateChange={handleDateSelect} 
                   />
                 )}
