@@ -59,6 +59,11 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
             return;
         }
 
+        if (!selectedDate) {
+          toast({ variant: 'destructive', title: 'Error', description: 'Please select a date for the booking.' });
+          return;
+        }
+
         const formData = new FormData(e.currentTarget);
         let purpose = formData.get('purpose') as string;
         if (purpose === 'Others') {
