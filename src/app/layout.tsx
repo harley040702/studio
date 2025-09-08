@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import PwaLoader from '@/components/pwa-loader';
 import { Toaster } from "@/components/ui/toaster";
+import { AuthProvider } from '@/contexts/auth-context';
 
 export const metadata: Metadata = {
   title: 'Adaptable Canvas',
@@ -23,11 +24,13 @@ export default function RootLayout({
         <meta name="theme-color" content="#000000" />
       </head>
       <body className="font-body antialiased">
-        <div className="relative flex min-h-screen flex-col">
-          {children}
-        </div>
-        <PwaLoader />
-        <Toaster />
+        <AuthProvider>
+          <div className="relative flex min-h-screen flex-col">
+            {children}
+          </div>
+          <PwaLoader />
+          <Toaster />
+        </AuthProvider>
       </body>
     </html>
   );

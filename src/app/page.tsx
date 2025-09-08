@@ -10,30 +10,21 @@ import BookingHistory from '@/components/booking-history';
 import DriverPortal from '@/components/driver-portal';
 import { Button } from '@/components/ui/button';
 import BookingModal from '@/components/booking-modal';
+import { useAuth } from '@/contexts/auth-context';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
 export default function Home() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isDriver, setIsDriver] = useState(false);
+  const { currentUser, isAdmin, isDriver, loading } = useAuth();
   const [activeTab, setActiveTab] = useState('calendar');
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
 
-
-  // Dummy login handler
-  const handleLogin = (role: 'user' | 'admin' | 'driver') => {
-    setIsLoggedIn(true);
-    if (role === 'admin') {
-      setIsAdmin(true);
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Error signing out: ", error);
     }
-    if(role === 'driver') {
-      setIsDriver(true)
-    }
-  };
-
-  const handleLogout = () => {
-    setIsLoggedIn(false);
-    setIsAdmin(false);
-    setIsDriver(false);
   };
   
   const handleOpenModal = (date: string, bookings: any[]) => {
@@ -43,16 +34,21 @@ export default function Home() {
   const handleCloseModal = () => {
     setModalData(null);
   }
+  
+  if (loading) {
+    return <div>Loading...</div>; // Or a proper loading spinner
+  }
+
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-      <Header isLoggedIn={isLoggedIn} onLogout={handleLogout} />
-      {!isLoggedIn ? (
+      <Header isLoggedIn={!!currentUser} onLogout={handleLogout} isAdmin={isAdmin} isDriver={isDriver} userEmail={currentUser?.email}/>
+      {!currentUser ? (
         <main
           id="loginSection"
           className="flex-grow flex items-center justify-center px-4 py-8"
         >
-          <LoginForm onLogin={handleLogin} />
+          <LoginForm />
         </main>
       ) : (
         <main
@@ -84,7 +80,7 @@ export default function Home() {
           <div
             id="calendarView"
             className={`flex-grow lg:flex-grow-0 lg:w-full max-w-md ${
-              isAdmin && activeTab !== 'calendar' ? 'hidden' : ''
+              (isAdmin && activeTab !== 'calendar') || isDriver ? 'hidden' : ''
             }`}
           >
             <BookingForm />

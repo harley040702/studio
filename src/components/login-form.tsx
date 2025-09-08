@@ -2,23 +2,41 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { auth } from '@/lib/firebase';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { useState } from 'react';
 
-interface LoginFormProps {
-  onLogin: (role: 'user' | 'admin' | 'driver') => void;
-}
+export default function LoginForm() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
 
-export default function LoginForm({ onLogin }: LoginFormProps) {
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const email = (e.currentTarget.elements.namedItem('email') as HTMLInputElement).value;
-    if (email.includes('admin')) {
-      onLogin('admin');
-    } else if (email.includes('driver')) {
-      onLogin('driver');
+    setError('');
+    if (!email || !password) {
+      setError("Enter email and password.");
+      return;
     }
-    else {
-      onLogin('user');
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleRegister = async () => {
+    setError('');
+     if (!email || !password) {
+      setError("Enter email and password.");
+      return;
+    }
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      alert("Account created, you can now login.");
+    } catch (err: any) {
+      setError(err.message);
     }
   };
 
@@ -29,6 +47,7 @@ export default function LoginForm({ onLogin }: LoginFormProps) {
         Login
       </h2>
       <form id="loginForm" className="space-y-4" onSubmit={handleLogin}>
+        {error && <p className="text-red-500 text-sm">{error}</p>}
         <div>
           <label className="block text-sm mb-1">Email</label>
           <Input
@@ -38,7 +57,8 @@ export default function LoginForm({ onLogin }: LoginFormProps) {
             placeholder="you@example.com"
             className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white"
             required
-            defaultValue="user@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </div>
         <div>
@@ -49,7 +69,8 @@ export default function LoginForm({ onLogin }: LoginFormProps) {
             placeholder="Enter password"
             className="w-full px-3 py-2 rounded-lg bg-gray-800 text-white"
             required
-            defaultValue="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
           />
         </div>
         <Button
@@ -61,6 +82,7 @@ export default function LoginForm({ onLogin }: LoginFormProps) {
         <Button
           type="button"
           id="registerBtn"
+          onClick={handleRegister}
           className="w-full py-2 rounded-lg bg-gray-600 hover:bg-gray-700 text-white"
         >
           Register

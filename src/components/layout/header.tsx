@@ -5,9 +5,28 @@ import { Button } from '@/components/ui/button';
 interface HeaderProps {
   isLoggedIn: boolean;
   onLogout: () => void;
+  isAdmin: boolean;
+  isDriver: boolean;
+  userEmail?: string | null;
 }
 
-export default function Header({ isLoggedIn, onLogout }: HeaderProps) {
+export default function Header({ isLoggedIn, onLogout, isAdmin, isDriver, userEmail }: HeaderProps) {
+  
+  const welcomeMessage = () => {
+    if (!isLoggedIn) return null;
+
+    let roleBadge = null;
+    if (isAdmin) {
+      roleBadge = <span className="ml-2 px-2 py-1 bg-green-600 text-black rounded text-xs font-bold animate-pulse">Admin</span>;
+    }
+
+    const welcomeText = isAdmin ? `Welcome, Admin` : isDriver ? 'Welcome, Driver' : 'Welcome';
+    
+    return (
+       <span id="userWelcome" className="text-green-300">{welcomeText} ({userEmail}) {roleBadge}</span>
+    )
+  }
+
   return (
     <header className="header-style py-6 flex justify-between items-center px-6">
       <h1 className="text-3xl font-bold text-green-400 uppercase tracking-widest">
@@ -16,7 +35,7 @@ export default function Header({ isLoggedIn, onLogout }: HeaderProps) {
       <div className="flex items-center gap-4">
         {isLoggedIn && (
            <>
-            <span id="userWelcome" className="text-green-300">Welcome, User!</span>
+            {welcomeMessage()}
             <Button
               id="logoutBtn"
               onClick={onLogout}
