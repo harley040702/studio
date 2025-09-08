@@ -46,10 +46,11 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
   const [editedDate, setEditedDate] = useState<Date | undefined>(initialDate);
   const [editedTime, setEditedTime] = useState(booking.time);
   const [selectedDriver, setSelectedDriver] = useState(booking.driverEmail);
+  const [selectedVehicle, setSelectedVehicle] = useState(booking.vehicle);
 
   const handleSaveChanges = async () => {
-    if (!editedDate || !selectedDriver || !editedTime) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Date, time, and driver are required.' });
+    if (!editedDate || !selectedDriver || !editedTime || !selectedVehicle) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Date, time, driver, and vehicle are required.' });
       return;
     }
 
@@ -59,6 +60,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
         date: format(editedDate, 'yyyy-MM-dd'),
         time: editedTime,
         driverEmail: selectedDriver,
+        vehicle: selectedVehicle,
       });
       toast({ title: 'Success', description: 'Booking updated successfully.' });
       onClose();
@@ -82,7 +84,20 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
         <div className="py-4 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <p><strong>Requestor:</strong></p><p>{booking?.name}</p>
-            <p><strong>Vehicle:</strong></p><p>{booking?.vehicle}</p>
+          </div>
+           <div className="space-y-2">
+            <Label htmlFor="vehicle-select">Adjust Vehicle</Label>
+            <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
+              <SelectTrigger id="vehicle-select" className="w-full bg-gray-800 border-gray-700">
+                <SelectValue placeholder="Select a vehicle" />
+              </SelectTrigger>
+              <SelectContent className="bg-gray-800 text-white border-green-500">
+                  <SelectItem value="HYUNDAI H100">HYUNDAI H100</SelectItem>
+                  <SelectItem value="MITSUBISHI CLOSED VAN">
+                    MITSUBISHI CLOSED VAN
+                  </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="date-select">Adjust Date</Label>
@@ -146,7 +161,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
           <DialogClose asChild>
             <Button type="button" variant="ghost">Cancel</Button>
           </DialogClose>
-          <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleSaveChanges} disabled={!selectedDriver || !editedDate || !editedTime}>
+          <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleSaveChanges} disabled={!selectedDriver || !editedDate || !editedTime || !selectedVehicle}>
             Save Changes
           </Button>
         </DialogFooter>
