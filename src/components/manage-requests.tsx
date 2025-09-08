@@ -50,12 +50,14 @@ export default function ManageRequests() {
 
     // 1. Create a new booking document
     const newBookingRef = doc(collection(db, "bookings"));
+    const { id, ...requestData } = selectedRequest;
+
     batch.set(newBookingRef, {
-      ...selectedRequest,
+      ...requestData,
       status: 'approved',
       driverEmail: selectedDriver,
       approvedAt: serverTimestamp(),
-      requestId: selectedRequest.id,
+      requestId: id,
       checklist: { cargoLoaded: false, documentsCompleted: false, vehicleChecked: false },
     });
 
