@@ -29,7 +29,7 @@ export default function BookingCalendar({onDayClick, selectedDate, onDateChange}
       <Calendar 
         mode="single"
         selected={selectedDate}
-        onSelect={handleDateSelect}
+        onSelect={onDateChange}
         onDayClick={handleDayClick}
         className="text-white w-full"
         classNames={{
