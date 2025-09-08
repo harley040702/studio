@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import OptimizedImage from '@/components/optimized-image';
-import { ArrowRight } from 'lucide-react';
+import BookingRequestDialog from '@/components/sections/booking-request-dialog';
 
 export default function HeroSection() {
   return (
@@ -25,10 +25,7 @@ export default function HeroSection() {
           Discover breathtaking new worlds, witness cosmic wonders, and become part of the next generation of space explorers. Your adventure starts here.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground">
-            Book Your Voyage
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </Button>
+          <BookingRequestDialog />
           <Button size="lg" variant="outline" className="border-white/50 text-white hover:bg-white/10 hover:text-white">
             Explore Missions
           </Button>
