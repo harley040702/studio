@@ -2,24 +2,42 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Requests can be created by any authenticated user.
-    // They can be read by any authenticated user (for the calendar).
-    // They can only be updated by admins (to approve/reject).
+    
+    // Helper function to check if a user is an admin
+    function isAdmin(email) {
+      // This list MUST match the adminEmails array in src/contexts/auth-context.tsx
+      let adminEmails = ["harleyadlaon@gmail.com", "adlaonharley@gmail.com"];
+      return email in adminEmails;
+    }
+
+    // Requests Collection Rules
     match /requests/{requestId} {
+      // Any authenticated user can create a request for themselves.
+      allow create: if request.auth != null && request.resource.data.submittedBy == request.auth.token.email;
+      
+      // Any authenticated user can read requests (needed for calendar).
       allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth.token.email in ["harleyadlaon@gmail.com", "adlaonharley@gmail.com"];
+
+      // Only admins can update requests (e.g., to approve or reject).
+      allow update: if request.auth != null && isAdmin(request.auth.token.email);
+      
+      // No one can delete requests.
       allow delete: if false;
     }
 
-    // Bookings are created by an admin action (approving a request).
-    // They can be read by any authenticated user (for the calendar).
-    // They can only be updated by the assigned driver or an admin.
+    // Bookings Collection Rules
     match /bookings/{bookingId} {
+      // Only admins can create new bookings (during the approval process).
+      allow create: if request.auth != null && isAdmin(request.auth.token.email);
+      
+      // Any authenticated user can read bookings (needed for calendar).
       allow read: if request.auth != null;
-      allow create: if request.auth.token.email in ["harleyadlaon@gmail.com", "adlaonharley@gmail.com"];
-      allow update: if request.auth.token.email in ["harleyadlaon@gmail.com", "adlaonharley@gmail.com"] || request.auth.token.email == resource.data.driverEmail;
+
+      // An assigned driver can update a booking (e.g., checklist, mark as complete).
+      // An admin can also update a booking.
+      allow update: if request.auth != null && (isAdmin(request.auth.token.email) || request.auth.token.email == resource.data.driverEmail);
+      
+      // No one can delete bookings.
       allow delete: if false;
     }
   }
