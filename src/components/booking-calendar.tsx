@@ -17,16 +17,17 @@ export default function BookingCalendar({onDayClick, selectedDate, onDateChange,
 
   const handleDayClick = (date: Date | undefined) => {
     if(!date) return;
-    onDateChange(date);
     const dateString = date.toDateString();
     
     const relevantBookings = bookings.filter(b => new Date(b.date).toDateString() === dateString);
-    const relevantRequests = requests.filter(r => new Date(r.date).toDateString() === dateString);
+    const relevantRequests = requests.filter(r => new Date(r.date).toDateString() === dateString && r.status === 'pending');
 
     onDayClick(date.toDateString(), [...relevantBookings, ...relevantRequests]);
   }
 
   const bookedDays = bookings.map(b => new Date(b.date));
+  const requestedDays = requests.filter(r => r.status === 'pending').map(r => new Date(r.date));
+
 
   return (
     <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style animate-[fadeDown_1s_ease]">
@@ -36,10 +37,20 @@ export default function BookingCalendar({onDayClick, selectedDate, onDateChange,
       <Calendar 
         mode="single"
         selected={selectedDate}
-        onSelect={onDateChange}
-        onDayClick={handleDayClick}
-        modifiers={{ booked: bookedDays }}
-        modifiersStyles={{ booked: { border: '2px solid #22c55e' } }}
+        onSelect={(day) => {
+          onDateChange(day);
+          if (day) {
+            handleDayClick(day);
+          }
+        }}
+        modifiers={{ 
+            booked: bookedDays,
+            requested: requestedDays
+        }}
+        modifiersStyles={{ 
+            booked: { border: '2px solid #22c55e' },
+            requested: { border: '2px dashed #f59e0b' }
+        }}
         className="text-white w-full"
         classNames={{
             root: "w-full",
@@ -56,6 +67,16 @@ export default function BookingCalendar({onDayClick, selectedDate, onDateChange,
             day_selected: "bg-green-600 text-black focus:bg-green-600"
         }}
        />
+        <div className="mt-4 flex justify-center items-center gap-4 text-xs text-white">
+            <div className="flex items-center gap-2">
+                <div className="w-4 h-4 border-2 border-green-500 rounded-full"></div>
+                <span>Approved</span>
+            </div>
+            <div className="flex items-center gap-2">
+                <div className="w-4 h-4 border-2 border-dashed border-yellow-500 rounded-full"></div>
+                <span>Pending</span>
+            </div>
+        </div>
     </div>
   );
 }
