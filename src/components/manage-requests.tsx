@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { useRequests } from '@/hooks/use-requests';
 import { AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
@@ -8,15 +9,40 @@ import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { driverEmails } from '@/contexts/auth-context';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Label } from './ui/label';
+import type { Request } from '@/hooks/use-requests';
 
 export default function ManageRequests() {
   const { requests, loading, error } = useRequests({ status: 'pending' });
   const { toast } = useToast();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
+  const [selectedDriver, setSelectedDriver] = useState('');
 
-  const handleApprove = async (request: any) => {
-    const driverEmail = prompt("Assign a driver by email:", driverEmails[0] || '');
-    if (!driverEmail || !driverEmails.includes(driverEmail)) {
-        toast({ variant: 'destructive', title: 'Invalid Driver', description: 'Please enter a valid driver email.' });
+  const openApproveDialog = (request: Request) => {
+    setSelectedRequest(request);
+    setSelectedDriver('');
+    setIsDialogOpen(true);
+  };
+
+  const handleApprove = async () => {
+    if (!selectedRequest || !selectedDriver) {
+        toast({ variant: 'destructive', title: 'Selection Missing', description: 'Please select a driver.' });
         return;
     }
     
@@ -25,16 +51,16 @@ export default function ManageRequests() {
     // 1. Create a new booking document
     const newBookingRef = doc(collection(db, "bookings"));
     batch.set(newBookingRef, {
-      ...request,
+      ...selectedRequest,
       status: 'approved',
-      driverEmail,
+      driverEmail: selectedDriver,
       approvedAt: serverTimestamp(),
-      requestId: request.id,
+      requestId: selectedRequest.id,
       checklist: { cargoLoaded: false, documentsCompleted: false, vehicleChecked: false },
     });
 
     // 2. Update the original request
-    const requestRef = doc(db, "requests", request.id);
+    const requestRef = doc(db, "requests", selectedRequest.id);
     batch.update(requestRef, { 
         status: 'approved',
         bookingId: newBookingRef.id 
@@ -42,10 +68,14 @@ export default function ManageRequests() {
 
     try {
       await batch.commit();
-      toast({ title: "Request Approved", description: `${request.name}'s booking has been approved.` });
+      toast({ title: "Request Approved", description: `${selectedRequest.name}'s booking has been approved.` });
     } catch(e) {
       console.error(e);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not approve the request.' });
+    } finally {
+      setIsDialogOpen(false);
+      setSelectedRequest(null);
+      setSelectedDriver('');
     }
   };
 
@@ -69,29 +99,67 @@ export default function ManageRequests() {
 
 
   return (
-    <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
-      <h2 className="text-xl font-bold text-green-400 mb-4 text-center">
-        Pending Requests
-      </h2>
-      <ul id="pendingList" className="space-y-3 max-h-96 overflow-y-auto">
-        {loading && <li className="text-center text-gray-400">Loading requests...</li>}
-        {error && <li className="text-center text-red-400 flex items-center justify-center gap-2"><AlertCircle size={18}/>Could not load requests.</li>}
-        {!loading && requests.length === 0 && <li className="text-center text-gray-400">No pending requests.</li>}
-        {!loading && requests.map(req => (
-            <li key={req.id} className="pending-item status-pending p-3 rounded-lg bg-gray-800 flex justify-between items-start">
-                <div>
-                    <p className="font-bold">{req.vehicle} - {req.purpose}</p>
-                    <p className="text-sm">{req.name} to {req.destination}</p>
-                    <p className="text-xs text-gray-400">{new Date(req.date).toDateString()} at {req.time}</p>
-                    <p className="text-xs text-gray-500">Submitted by: {req.submittedBy}</p>
-                </div>
-                <div className="flex gap-2">
-                    <Button size="sm" variant="outline" className="bg-green-500 hover:bg-green-600 text-black border-none" onClick={() => handleApprove(req)}>Approve</Button>
-                    <Button size="sm" variant="destructive" onClick={() => handleReject(req.id)}>Reject</Button>
-                </div>
-            </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <div className="bg-gray-900 bg-opacity-80 p-6 rounded-2xl card-style">
+        <h2 className="text-xl font-bold text-green-400 mb-4 text-center">
+          Pending Requests
+        </h2>
+        <ul id="pendingList" className="space-y-3 max-h-96 overflow-y-auto">
+          {loading && <li className="text-center text-gray-400">Loading requests...</li>}
+          {error && <li className="text-center text-red-400 flex items-center justify-center gap-2"><AlertCircle size={18}/>Could not load requests.</li>}
+          {!loading && requests.length === 0 && <li className="text-center text-gray-400">No pending requests.</li>}
+          {!loading && requests.map(req => (
+              <li key={req.id} className="pending-item status-pending p-3 rounded-lg bg-gray-800 flex justify-between items-start">
+                  <div>
+                      <p className="font-bold">{req.vehicle} - {req.purpose}</p>
+                      <p className="text-sm">{req.name} to {req.destination}</p>
+                      <p className="text-xs text-gray-400">{new Date(req.date).toDateString()} at {req.time}</p>
+                      <p className="text-xs text-gray-500">Submitted by: {req.submittedBy}</p>
+                  </div>
+                  <div className="flex gap-2">
+                      <Button size="sm" variant="outline" className="bg-green-500 hover:bg-green-600 text-black border-none" onClick={() => openApproveDialog(req)}>Approve</Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleReject(req.id)}>Reject</Button>
+                  </div>
+              </li>
+          ))}
+        </ul>
+      </div>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="bg-gray-900 border-green-500 text-white">
+          <DialogHeader>
+            <DialogTitle className="text-green-400">Approve Request & Assign Driver</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+             <div>
+                <p><strong>Requestor:</strong> {selectedRequest?.name}</p>
+                <p><strong>Vehicle:</strong> {selectedRequest?.vehicle}</p>
+                <p><strong>Date:</strong> {selectedRequest?.date ? new Date(selectedRequest.date).toDateString() : ''}</p>
+             </div>
+             <div className="space-y-2">
+                <Label htmlFor="driver-select">Assign Driver</Label>
+                <Select value={selectedDriver} onValueChange={setSelectedDriver}>
+                  <SelectTrigger id="driver-select" className="w-full bg-gray-800 border-gray-700">
+                    <SelectValue placeholder="Select a driver" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 text-white border-green-500">
+                    {driverEmails.map(email => (
+                      <SelectItem key={email} value={email}>{email}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+             </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="ghost">Cancel</Button>
+            </DialogClose>
+            <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleApprove} disabled={!selectedDriver}>
+              Confirm & Approve
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
