@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
@@ -32,6 +32,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
     const { toast } = useToast();
     const { currentUser } = useAuth();
     const [showOtherPurpose, setShowOtherPurpose] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [descriptionRows, setDescriptionRows] = useState([
         { description: '', qty: 1, remarks: '' },
     ]);
@@ -67,6 +68,8 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
           return;
         }
 
+        setIsSubmitting(true);
+
         const formData = new FormData(form);
         let purpose = formData.get('purpose') as string;
         if (purpose === 'Others') {
@@ -91,6 +94,7 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
 
         if (!bookingRequest.name || !bookingRequest.project || !bookingRequest.destination || !bookingRequest.time || !bookingRequest.purpose || !bookingRequest.vehicle) {
             toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill out all required fields.' });
+            setIsSubmitting(false);
             return;
         }
 
@@ -126,6 +130,8 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
                 title: 'Submission Error',
                 description: `Could not submit your booking request. Details: ${errorMessage}`,
             });
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
@@ -263,8 +269,16 @@ export default function BookingForm({ selectedDate, onDateChange }: BookingFormP
         <Button
           type="submit"
           className="w-full py-3 text-lg rounded-lg bg-green-500 hover:bg-green-600 text-black font-bold shadow-lg"
+          disabled={isSubmitting}
         >
-          Book Appointment
+           {isSubmitting ? (
+            <>
+              <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+              Submitting...
+            </>
+          ) : (
+            'Book Appointment'
+          )}
         </Button>
       </form>
     </div>
