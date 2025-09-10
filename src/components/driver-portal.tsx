@@ -6,7 +6,7 @@ import BookingCalendar from './booking-calendar';
 import BookingModal from './booking-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useBookings } from '@/hooks/use-bookings';
-import { AlertCircle, CheckCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, LoaderCircle } from 'lucide-react';
 import { doc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Button } from './ui/button';
@@ -23,6 +23,7 @@ export default function DriverPortal() {
   const [activeTab, setActiveTab] = useState('trips');
   const [modalData, setModalData] = useState<{date: string, bookings: any[] } | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [isCompleting, setIsCompleting] = useState<string | null>(null);
 
   const assignedTrips = currentUser ? allBookings.filter(b => b.driverEmail === currentUser.email && b.status !== 'completed') : [];
   const completedTrips = currentUser ? allBookings.filter(b => b.driverEmail === currentUser.email && b.status === 'completed') : [];
@@ -55,6 +56,7 @@ export default function DriverPortal() {
     const trip = allBookings.find(t => t.id === tripId);
     if(!trip) return;
 
+    setIsCompleting(tripId);
     try {
       const completionTime = serverTimestamp();
       await updateDoc(doc(db, 'bookings', tripId), {
@@ -78,6 +80,8 @@ export default function DriverPortal() {
 
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error', description: 'Could not complete the trip.' });
+    } finally {
+        setIsCompleting(null);
     }
   };
 
@@ -146,6 +150,7 @@ export default function DriverPortal() {
                                             checked={!!value}
                                             onChange={(e) => handleChecklistChange(trip.id, trip.checklist, key, e.target.checked)}
                                             className="accent-green-500"
+                                            disabled={isCompleting === trip.id}
                                         />
                                         {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
                                     </label>
@@ -154,11 +159,11 @@ export default function DriverPortal() {
 
                            <Button 
                              onClick={() => handleMarkAsDone(trip.id)}
-                             disabled={trip.status === 'completed'}
+                             disabled={trip.status === 'completed' || !!isCompleting}
                              size="sm"
                              className="w-full mt-2"
                             >
-                              {trip.status === 'completed' ? 'Completed' : 'Mark as Done'}
+                              {isCompleting === trip.id ? <LoaderCircle className="animate-spin" /> : trip.status === 'completed' ? 'Completed' : 'Mark as Done'}
                            </Button>
                         </li>
                     ))}

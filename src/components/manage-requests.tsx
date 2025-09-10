@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useRequests } from '@/hooks/use-requests';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
@@ -40,6 +40,7 @@ export default function ManageRequests() {
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
   const [selectedDriver, setSelectedDriver] = useState('');
   const [editedDate, setEditedDate] = useState<Date | undefined>(undefined);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null); // To track which request is being processed
 
   const openApproveDialog = (request: Request) => {
     setSelectedRequest(request);
@@ -55,6 +56,8 @@ export default function ManageRequests() {
         toast({ variant: 'destructive', title: 'Selection Missing', description: 'Please select a driver and a date.' });
         return;
     }
+    
+    setIsProcessing(selectedRequest.id);
     
     const batch = writeBatch(db);
     const newBookingRef = doc(collection(db, "bookings"));
@@ -114,6 +117,7 @@ export default function ManageRequests() {
       setSelectedRequest(null);
       setSelectedDriver('');
       setEditedDate(undefined);
+      setIsProcessing(null);
     }
   };
 
@@ -122,6 +126,7 @@ export default function ManageRequests() {
     if (!requestToReject) return;
 
     const reason = prompt("Reason for rejection (optional):");
+    setIsProcessing(requestId);
     const batch = writeBatch(db);
     const requestRef = doc(db, "requests", requestId);
     batch.update(requestRef, { 
@@ -150,6 +155,8 @@ export default function ManageRequests() {
     } catch(e) {
       console.error(e);
       toast({ variant: 'destructive', title: 'Error', description: 'Could not reject the request.' });
+    } finally {
+        setIsProcessing(null);
     }
   };
 
@@ -173,8 +180,12 @@ export default function ManageRequests() {
                       <p className="text-xs text-gray-500">Submitted by: {req.submittedBy}</p>
                   </div>
                   <div className="flex gap-2">
-                      <Button size="sm" variant="outline" className="bg-green-500 hover:bg-green-600 text-black border-none" onClick={() => openApproveDialog(req)}>Approve</Button>
-                      <Button size="sm" variant="destructive" onClick={() => handleReject(req.id)}>Reject</Button>
+                      <Button size="sm" variant="outline" className="bg-green-500 hover:bg-green-600 text-black border-none" onClick={() => openApproveDialog(req)} disabled={!!isProcessing}>
+                        {isProcessing === req.id ? <LoaderCircle className="animate-spin" /> : 'Approve'}
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleReject(req.id)} disabled={!!isProcessing}>
+                        {isProcessing === req.id ? <LoaderCircle className="animate-spin" /> : 'Reject'}
+                      </Button>
                   </div>
               </li>
           ))}
@@ -202,6 +213,7 @@ export default function ManageRequests() {
                         "w-full justify-start text-left font-normal bg-gray-800 text-white hover:bg-gray-700 hover:text-white",
                         !editedDate && "text-muted-foreground"
                         )}
+                        disabled={!!isProcessing}
                     >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {editedDate ? format(editedDate, "PPP") : <span>Pick a date</span>}
@@ -228,7 +240,7 @@ export default function ManageRequests() {
              </div>
              <div className="space-y-2">
                 <Label htmlFor="driver-select">Assign Driver</Label>
-                <Select value={selectedDriver} onValueChange={setSelectedDriver}>
+                <Select value={selectedDriver} onValueChange={setSelectedDriver} disabled={!!isProcessing}>
                   <SelectTrigger id="driver-select" className="w-full bg-gray-800 border-gray-700">
                     <SelectValue placeholder="Select a driver" />
                   </SelectTrigger>
@@ -242,10 +254,10 @@ export default function ManageRequests() {
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="ghost">Cancel</Button>
+              <Button type="button" variant="ghost" disabled={!!isProcessing}>Cancel</Button>
             </DialogClose>
-            <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleApprove} disabled={!selectedDriver || !editedDate}>
-              Confirm & Approve
+            <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleApprove} disabled={!selectedDriver || !editedDate || !!isProcessing}>
+              {isProcessing ? <LoaderCircle className="animate-spin" /> : 'Confirm & Approve'}
             </Button>
           </DialogFooter>
         </DialogContent>

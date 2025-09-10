@@ -5,12 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { auth } from '@/lib/firebase';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 
 export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState<'' | 'login' | 'register'>('');
 
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -20,10 +22,13 @@ export default function LoginForm() {
       setError("Enter email and password.");
       return;
     }
+    setLoading('login');
     try {
       await signInWithEmailAndPassword(auth, email, password);
     } catch (err: any) {
       setError(err.message);
+    } finally {
+      setLoading('');
     }
   };
 
@@ -33,11 +38,14 @@ export default function LoginForm() {
       setError("Enter email and password.");
       return;
     }
+    setLoading('register');
     try {
       await createUserWithEmailAndPassword(auth, email, password);
       alert("Account created, you can now login.");
     } catch (err: any) {
       setError(err.message);
+    } finally {
+        setLoading('');
     }
   };
 
@@ -60,6 +68,7 @@ export default function LoginForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            disabled={!!loading}
           />
         </div>
         <div>
@@ -72,21 +81,24 @@ export default function LoginForm() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            disabled={!!loading}
           />
         </div>
         <Button
           type="submit"
           className="w-full py-2 rounded-lg bg-green-500 hover:bg-green-600 text-black font-bold shadow-lg"
+          disabled={!!loading}
         >
-          Login
+          {loading === 'login' ? <LoaderCircle className="animate-spin" /> : 'Login'}
         </Button>
         <Button
           type="button"
           id="registerBtn"
           onClick={handleRegister}
           className="w-full py-2 rounded-lg bg-gray-600 hover:bg-gray-700 text-white"
+          disabled={!!loading}
         >
-          Register
+          {loading === 'register' ? <LoaderCircle className="animate-spin" /> : 'Register'}
         </Button>
       </form>
     </div>

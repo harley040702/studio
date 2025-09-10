@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, LoaderCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { driverEmails } from '@/contexts/auth-context';
@@ -47,6 +47,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
   const [editedTime, setEditedTime] = useState(booking.time);
   const [selectedDriver, setSelectedDriver] = useState(booking.driverEmail);
   const [selectedVehicle, setSelectedVehicle] = useState(booking.vehicle);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleSaveChanges = async () => {
     if (!editedDate || !selectedDriver || !editedTime || !selectedVehicle) {
@@ -54,6 +55,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
       return;
     }
 
+    setIsSaving(true);
     const bookingRef = doc(db, 'bookings', booking.id);
     try {
       await updateDoc(bookingRef, {
@@ -72,6 +74,8 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
         title: 'Update Error',
         description: `Could not update booking. Details: ${errorMessage}`,
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -87,7 +91,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
           </div>
            <div className="space-y-2">
             <Label htmlFor="vehicle-select">Adjust Vehicle</Label>
-            <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
+            <Select value={selectedVehicle} onValueChange={setSelectedVehicle} disabled={isSaving}>
               <SelectTrigger id="vehicle-select" className="w-full bg-gray-800 border-gray-700">
                 <SelectValue placeholder="Select a vehicle" />
               </SelectTrigger>
@@ -106,6 +110,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
               <PopoverTrigger asChild>
                 <Button
                   variant={"outline"}
+                  disabled={isSaving}
                   className={cn(
                     "w-full justify-start text-left font-normal bg-gray-800 text-white hover:bg-gray-700 hover:text-white",
                     !editedDate && "text-muted-foreground"
@@ -130,6 +135,7 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
                     day_today: "bg-green-500 text-black",
                     day_selected: "bg-green-600 text-black"
                   }}
+                  disabled={isSaving}
                 />
               </PopoverContent>
             </Popover>
@@ -142,11 +148,12 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
                 value={editedTime}
                 onChange={(e) => setEditedTime(e.target.value)}
                 className="w-full bg-gray-800"
+                disabled={isSaving}
               />
            </div>
           <div className="space-y-2">
             <Label htmlFor="driver-select">Assign Driver</Label>
-            <Select value={selectedDriver} onValueChange={setSelectedDriver}>
+            <Select value={selectedDriver} onValueChange={setSelectedDriver} disabled={isSaving}>
               <SelectTrigger id="driver-select" className="w-full bg-gray-800 border-gray-700">
                 <SelectValue placeholder="Select a driver" />
               </SelectTrigger>
@@ -160,10 +167,10 @@ export default function EditBookingDialog({ booking, onClose }: EditBookingDialo
         </div>
         <DialogFooter>
           <DialogClose asChild>
-            <Button type="button" variant="ghost">Cancel</Button>
+            <Button type="button" variant="ghost" disabled={isSaving}>Cancel</Button>
           </DialogClose>
-          <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleSaveChanges} disabled={!selectedDriver || !editedDate || !editedTime || !selectedVehicle}>
-            Save Changes
+          <Button type="button" className="bg-green-500 hover:bg-green-600 text-black" onClick={handleSaveChanges} disabled={!selectedDriver || !editedDate || !editedTime || !selectedVehicle || isSaving}>
+            {isSaving ? <LoaderCircle className="animate-spin" /> : 'Save Changes'}
           </Button>
         </DialogFooter>
       </DialogContent>
