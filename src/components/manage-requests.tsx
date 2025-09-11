@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Input } from './ui/input';
 import { Label } from './ui/label';
 import type { Request } from '@/hooks/use-requests';
 import { Calendar } from './ui/calendar';
@@ -38,22 +39,37 @@ export default function ManageRequests() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
+  
+  // State for all editable fields
   const [selectedDriver, setSelectedDriver] = useState('');
   const [editedDate, setEditedDate] = useState<Date | undefined>(undefined);
+  const [editedTime, setEditedTime] = useState('');
+  const [editedProject, setEditedProject] = useState('');
+  const [editedDestination, setEditedDestination] = useState('');
+  const [editedVehicle, setEditedVehicle] = useState('');
+  const [editedPurpose, setEditedPurpose] = useState('');
+  
   const [isProcessing, setIsProcessing] = useState<string | null>(null); // To track which request is being processed
 
   const openApproveDialog = (request: Request) => {
     setSelectedRequest(request);
+    
+    // Pre-fill the dialog with the request's current data
     setSelectedDriver('');
-    // The date from firestore is 'yyyy-MM-dd'. Need to add a day because of timezone issues.
     const dateParts = request.date.split('-').map(p => parseInt(p, 10));
     setEditedDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
+    setEditedTime(request.time);
+    setEditedProject(request.project);
+    setEditedDestination(request.destination);
+    setEditedVehicle(request.vehicle);
+    setEditedPurpose(request.purpose);
+    
     setIsDialogOpen(true);
   };
 
   const handleApprove = async () => {
-    if (!selectedRequest || !selectedDriver || !editedDate) {
-        toast({ variant: 'destructive', title: 'Selection Missing', description: 'Please select a driver and a date.' });
+    if (!selectedRequest || !selectedDriver || !editedDate || !editedTime || !editedProject || !editedDestination || !editedVehicle || !editedPurpose) {
+        toast({ variant: 'destructive', title: 'Fields Missing', description: 'Please fill out all fields before approving.' });
         return;
     }
     
@@ -63,9 +79,16 @@ export default function ManageRequests() {
     const newBookingRef = doc(collection(db, "bookings"));
     const { id, ...requestData } = selectedRequest;
     
+    // Construct the new booking with potentially edited data
     const newBookingData = {
         ...requestData,
+        name: selectedRequest.name, // Keep original requester name
+        project: editedProject,
+        destination: editedDestination,
         date: format(editedDate, 'yyyy-MM-dd'),
+        time: editedTime,
+        purpose: editedPurpose,
+        vehicle: editedVehicle,
         status: 'approved' as const,
         driverEmail: selectedDriver,
         approvedAt: serverTimestamp(),
@@ -87,16 +110,14 @@ export default function ManageRequests() {
 
       // Send notifications
       try {
-        // Notify user of approval
         await notifyUserOfStatusChange({
             userEmail: selectedRequest.submittedBy,
             requestId: selectedRequest.id,
             status: 'approved',
-            vehicle: selectedRequest.vehicle,
+            vehicle: newBookingData.vehicle,
             date: newBookingData.date,
         });
 
-        // Notify driver of assignment
         await notifyDriverOfAssignment({
             driverEmail: selectedDriver,
             bookingId: newBookingRef.id,
@@ -115,8 +136,6 @@ export default function ManageRequests() {
     } finally {
       setIsDialogOpen(false);
       setSelectedRequest(null);
-      setSelectedDriver('');
-      setEditedDate(undefined);
       setIsProcessing(null);
     }
   };
@@ -138,7 +157,6 @@ export default function ManageRequests() {
       await batch.commit();
       toast({ title: "Request Rejected" });
       
-      // Send notification
       try {
           await notifyUserOfStatusChange({
               userEmail: requestToReject.submittedBy,
@@ -206,18 +224,56 @@ export default function ManageRequests() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="bg-gray-900 border-green-500 text-white">
+        <DialogContent className="bg-gray-900 border-green-500 text-white max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-green-400">Approve Request & Assign Driver</DialogTitle>
+            <DialogTitle className="text-green-400">Approve & Edit Request</DialogTitle>
           </DialogHeader>
-          <div className="py-4 space-y-4">
-             <div className="grid grid-cols-2 gap-4">
+          <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                 <p><strong>Requestor:</strong></p><p>{selectedRequest?.name}</p>
-                <p><strong>Vehicle:</strong></p><p>{selectedRequest?.vehicle}</p>
-                <p><strong>Original Date:</strong></p><p>{selectedRequest?.date ? new Date(selectedRequest.date.replace(/-/g, '/')).toDateString() : ''}</p>
              </div>
+             
              <div className="space-y-2">
-                <Label htmlFor="date-select">Adjust Date</Label>
+                <Label htmlFor="edit-project">Project</Label>
+                <Input id="edit-project" value={editedProject} onChange={(e) => setEditedProject(e.target.value)} className="bg-gray-800" disabled={!!isProcessing} />
+             </div>
+
+             <div className="space-y-2">
+                <Label htmlFor="edit-destination">Destination</Label>
+                <Input id="edit-destination" value={editedDestination} onChange={(e) => setEditedDestination(e.target.value)} className="bg-gray-800" disabled={!!isProcessing} />
+             </div>
+
+             <div className="space-y-2">
+                <Label htmlFor="vehicle-select">Vehicle</Label>
+                <Select value={editedVehicle} onValueChange={setEditedVehicle} disabled={!!isProcessing}>
+                  <SelectTrigger id="vehicle-select" className="w-full bg-gray-800 border-gray-700">
+                    <SelectValue placeholder="Select a vehicle" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 text-white border-green-500">
+                      <SelectItem value="HYUNDAI H100">HYUNDAI H100</SelectItem>
+                      <SelectItem value="MITSUBISHI CLOSED VAN">MITSUBISHI CLOSED VAN</SelectItem>
+                      <SelectItem value="Mobilio">Mobilio</SelectItem>
+                  </SelectContent>
+                </Select>
+            </div>
+
+            <div className="space-y-2">
+                <Label htmlFor="purpose-select">Purpose</Label>
+                <Select value={editedPurpose} onValueChange={setEditedPurpose} disabled={!!isProcessing}>
+                  <SelectTrigger id="purpose-select" className="w-full bg-gray-800 border-gray-700">
+                    <SelectValue placeholder="Select purpose" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 text-white border-green-500">
+                    <SelectItem value="Delivery">Delivery</SelectItem>
+                    <SelectItem value="Pull-Out">Pull-Out</SelectItem>
+                    <SelectItem value="Return">Return</SelectItem>
+                    <SelectItem value="Others">Others</SelectItem>
+                  </SelectContent>
+                </Select>
+            </div>
+
+             <div className="space-y-2">
+                <Label htmlFor="date-select">Date</Label>
                 <Popover>
                     <PopoverTrigger asChild>
                     <Button
@@ -251,6 +307,12 @@ export default function ManageRequests() {
                     </PopoverContent>
                 </Popover>
              </div>
+            
+             <div className="space-y-2">
+                <Label htmlFor="time-input">Time</Label>
+                <Input id="time-input" type="time" value={editedTime} onChange={(e) => setEditedTime(e.target.value)} className="bg-gray-800" disabled={!!isProcessing}/>
+             </div>
+
              <div className="space-y-2">
                 <Label htmlFor="driver-select">Assign Driver</Label>
                 <Select value={selectedDriver} onValueChange={setSelectedDriver} disabled={!!isProcessing}>
@@ -278,5 +340,3 @@ export default function ManageRequests() {
     </>
   );
 }
-
-    
