@@ -110,7 +110,7 @@ export default function ManageRequests() {
         driverEmail: selectedDriver,
         approvedAt: serverTimestamp(),
         requestId: selectedRequest.id,
-        checklist: { cargoLoaded: false, documentsCompleted: false, vehicleChecked: false },
+        checklist: { cargoLoaded: false, documentsCompleted: false },
     };
 
     batch.set(newBookingRef, newBookingData);
