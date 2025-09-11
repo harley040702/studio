@@ -173,13 +173,26 @@ export default function ManageRequests() {
           {!loading && requests.length === 0 && <li className="text-center text-gray-400">No pending requests.</li>}
           {!loading && requests.map(req => (
               <li key={req.id} className={`pending-item status-pending p-3 rounded-lg bg-gray-800 flex justify-between items-start`}>
-                  <div>
+                  <div className="flex-grow space-y-1">
                       <p className="font-bold">{req.vehicle} - {req.purpose}</p>
                       <p className="text-sm">{req.name} to {req.destination}</p>
                       <p className="text-xs text-gray-400">{new Date(req.date.replace(/-/g, '/')).toDateString()}</p>
                       <p className="text-xs text-gray-500">Submitted by: {req.submittedBy}</p>
+                      {req.descriptions && req.descriptions.length > 0 && (
+                        <div className="border-t border-gray-700 pt-2 mt-2">
+                          <h4 className="text-sm font-semibold text-green-400 mb-1">Additional Details:</h4>
+                          <ul className="text-xs list-disc list-inside space-y-1 text-gray-300">
+                            {req.descriptions.map((item, index) => (
+                              <li key={index}>
+                                {item.qty}x {item.description}
+                                {item.remarks && ` (${item.remarks})`}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col gap-2 ml-4">
                       <Button size="sm" variant="outline" className="bg-green-500 hover:bg-green-600 text-black border-none" onClick={() => openApproveDialog(req)} disabled={!!isProcessing}>
                         {isProcessing === req.id ? <LoaderCircle className="animate-spin" /> : 'Approve'}
                       </Button>
@@ -265,3 +278,5 @@ export default function ManageRequests() {
     </>
   );
 }
+
+    
