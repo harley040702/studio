@@ -48,6 +48,7 @@ export default function ManageRequests() {
   const [editedDestination, setEditedDestination] = useState('');
   const [editedVehicle, setEditedVehicle] = useState('');
   const [editedPurpose, setEditedPurpose] = useState('');
+  const [editedDescriptions, setEditedDescriptions] = useState<{ description: string, qty: number, remarks: string }[]>([]);
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null); // To track which request is being processed
 
@@ -63,9 +64,24 @@ export default function ManageRequests() {
     setEditedDestination(request.destination);
     setEditedVehicle(request.vehicle);
     setEditedPurpose(request.purpose);
+    setEditedDescriptions(request.descriptions && request.descriptions.length > 0 ? request.descriptions : [{ description: '', qty: 1, remarks: '' }]);
     
     setIsDialogOpen(true);
   };
+
+  const handleDescriptionChange = (index: number, field: string, value: string | number) => {
+    const newRows = [...editedDescriptions];
+    (newRows[index] as any)[field] = value;
+    setEditedDescriptions(newRows);
+  };
+
+  const handleAddRow = () => {
+    setEditedDescriptions([
+      ...editedDescriptions,
+      { description: '', qty: 1, remarks: '' },
+    ]);
+  };
+
 
   const handleApprove = async () => {
     if (!selectedRequest || !selectedDriver || !editedDate || !editedTime || !editedProject || !editedDestination || !editedVehicle || !editedPurpose) {
@@ -89,6 +105,7 @@ export default function ManageRequests() {
         time: editedTime,
         purpose: editedPurpose,
         vehicle: editedVehicle,
+        descriptions: editedDescriptions.filter(r => r.description), // Use edited descriptions
         status: 'approved' as const,
         driverEmail: selectedDriver,
         approvedAt: serverTimestamp(),
@@ -312,6 +329,43 @@ export default function ManageRequests() {
                 <Label htmlFor="time-input">Time</Label>
                 <Input id="time-input" type="time" value={editedTime} onChange={(e) => setEditedTime(e.target.value)} className="bg-gray-800" disabled={!!isProcessing}/>
              </div>
+
+            <div className="space-y-2 border-t border-gray-700 pt-4">
+              <h3 className="text-lg text-green-400 mb-2">Additional Details</h3>
+              <table className="w-full text-sm text-left text-gray-400 border-separate border-spacing-y-2">
+                <thead className="text-gray-300">
+                  <tr>
+                    <th className="p-2 text-left">Description</th>
+                    <th className="p-2 text-left">Quantity</th>
+                    <th className="p-2 text-left">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {editedDescriptions.map((row, index) => (
+                    <tr key={index}>
+                      <td className="p-1">
+                        <Input type="text" placeholder="Description" className="bg-gray-800" value={row.description} onChange={(e) => handleDescriptionChange(index, 'description', e.target.value)} disabled={!!isProcessing} />
+                      </td>
+                      <td className="p-1">
+                        <Input type="number" placeholder="Qty" className="w-20 bg-gray-800" value={row.qty} onChange={(e) => handleDescriptionChange(index, 'qty', parseInt(e.target.value))} disabled={!!isProcessing} />
+                      </td>
+                      <td className="p-1">
+                        <Input type="text" placeholder="Remarks" className="bg-gray-800" value={row.remarks} onChange={(e) => handleDescriptionChange(index, 'remarks', e.target.value)} disabled={!!isProcessing} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Button
+                type="button"
+                onClick={handleAddRow}
+                variant="outline"
+                className="mt-2 text-green-400 border-green-400 hover:bg-green-900 hover:text-green-300"
+                disabled={!!isProcessing}
+              >
+                + Add Row
+              </Button>
+            </div>
 
              <div className="space-y-2">
                 <Label htmlFor="driver-select">Assign Driver</Label>
