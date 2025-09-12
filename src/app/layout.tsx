@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from '@/contexts/auth-context';
 
 export const metadata: Metadata = {
-  title: 'Adaptable Canvas',
+  title: 'Modular Majestics Logistics',
   description: 'A mobile-first web experience for Stellar Voyages.',
   manifest: '/manifest.json',
 };
