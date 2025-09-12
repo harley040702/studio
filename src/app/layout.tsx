@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   title: 'Adaptable Canvas',
   description: 'A mobile-first web experience for Stellar Voyages.',
   manifest: '/manifest.json',
+  icons: {
+    icon: '/logo.png',
+    apple: '/logo.png',
+  }
 };
 
 export default function RootLayout({
@@ -22,8 +26,6 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" />
         <meta name="theme-color" content="#000000" />
-        <link rel="icon" href="/logo.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/logo.png" />
       </head>
       <body className="font-body antialiased">
         <AuthProvider>
