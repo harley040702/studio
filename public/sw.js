@@ -1,47 +1,29 @@
-const CACHE_NAME = 'adaptable-canvas-cache-v1';
-const urlsToCache = [
-  '/',
-  '/manifest.json'
-];
+// Choose a cache name
+const cacheName = 'cache-v1';
 
+// List the files to precache
+const precacheResources = ['/', '/offline.html'];
+
+// When the service worker is installed, open a new cache and add the precache resources to it
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => {
-        return cache.addAll(urlsToCache);
-      })
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/'))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        return response || fetch(event.request);
-      }
-    )
-  );
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(precacheResources)));
 });
 
 self.addEventListener('activate', (event) => {
-  const cacheWhitelist = [CACHE_NAME];
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheWhitelist.indexOf(cacheName) === -1) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
+  event.waitUntil(self.clients.claim());
+});
+
+// When there's a fetch event, try to respond with a cached resource, otherwise fetch from the network
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(event.request).catch(() => {
+        // If the fetch fails (e.g., user is offline), return the offline page.
+        return caches.match('/offline.html');
+      });
+    }),
   );
 });
